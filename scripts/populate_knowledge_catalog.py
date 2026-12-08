@@ -437,10 +437,10 @@ class DataplexPopulator:
                 {"displayName": dname, "description": desc, "parent": glossary_path},
                 params={"termId": tid},
             )
-            if st in (200, 201, 409):
+            if st in (200, 201, 409) or "already exists" in str(data.get("error", {}).get("message", "")).lower():
                 print(f"  [OK] Glossary term ready: {tid}")
             else:
-                print(f"  [WARN] Term {tid} returned HTTP {st}: {data}")
+                print(f"  [WARN] Term {tid} returned HTTP {st}: {data.get('error', {}).get('message', data)}")
 
         # Wire synonym link (fpy <-> first-pass-yield in @dataplex) & definition link (ProductionBatches -> first-pass-yield in @spanner)
         time.sleep(3)
