@@ -103,4 +103,23 @@ Publish all 6 pages, golden queries, and 13 Entry Links into your newly created 
    - Open your hosted Side-by-Side Comparison UI (`http://<EXTERNAL_IP>`), click **Q1** (or **Q3** / **Q4**), and click **Run Comparison**.
    - Watch the **Grounded Agent** call `kc_list_entries` → `kc_lookup_context` → execute **1 optimal Spanner query** in **4 turns with 0 retries**!
 
+---
+
+## 3. Production Pattern: Multi-Agent to Multi-Context-Set Mapping
+
+In production, you typically run **multiple specialized agents** (for example, a `yield-ops-agent`, a `recall-supplychain-agent`, and a `maintenance-rca-agent`), each with different responsibilities and data-access boundaries. Because every Context Set is backed by a Knowledge Catalog **Entry Group** (`type="context-set"`), you map each agent to its own Context Set using **two layers**:
+
+1. **Logical Routing (Config / Agent Factory):**
+   - Pass each agent its target Context Set via `KC_CONTEXT_SET_ID` (already parameterized in [`agent/grounded_kc_spanner_agent/agent.py`](../../agent/grounded_kc_spanner_agent/agent.py) and [`deploy/k8s/deployment.yaml.tmpl`](../../deploy/k8s/deployment.yaml.tmpl)), or parameterize an ADK multi-agent hierarchy so each sub-agent scopes `kc_list_entries` / `kc_lookup_context` to its own Context Set (e.g., `apexforge-yield-context`, `apexforge-recall-context`, `apexforge-maintenance-context`). Multiple Context Sets can safely `reference` the same underlying `@spanner` tables while exposing different rules and golden queries.
+2. **Hard Security Boundary (Per-Context-Set IAM):**
+   - Instead of granting `roles/dataplex.contentUser` at the project level (as done in Module 0 for workshop simplicity), give each agent a **dedicated GCP Service Account** (via GKE Workload Identity) and grant `roles/dataplex.contentUser` **only on its assigned Context Set Entry Group**—either via **Knowledge Catalog → Studio → `Context sets` → `<Context Set>` → `Permissions`** or via CLI:
+     ```bash
+     gcloud dataplex entry-groups add-iam-policy-binding <CONTEXT_SET_ID> \
+       --project="${GCP_PROJECT_ID}" \
+       --location="${KC_LOCATION}" \
+       --role="roles/dataplex.contentUser" \
+       --member="serviceAccount:<AGENT_SA_NAME>@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
+     ```
+   - Knowledge Catalog enforces IAM at the Entry Group boundary, ensuring one agent cannot read or be prompt-injected into accessing another domain's Context Set.
+
 ➡️ **Next:** [Module 5: Grounded Agent & Before/After Benchmark](../05-grounded-agent-benchmark/README.md)
