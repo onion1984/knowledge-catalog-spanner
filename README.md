@@ -78,7 +78,7 @@ flowchart TD
 ## Quickstart
 ```bash
 cp .env.example .env
-# Edit .env with your GCP_PROJECT_ID, GCP_PROJECT_NUMBER, VPC_NAME, and GKE_SUBNET
+# Edit .env with your GCP_PROJECT_ID, VPC_NAME, and GKE_SUBNET
 source ./env.sh
 ./spanner/01_provision_spanner.sh
 .venv/bin/python spanner/load_data.py

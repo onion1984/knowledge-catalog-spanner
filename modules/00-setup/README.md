@@ -10,7 +10,7 @@
 ## Step 1: Configure Environment Variables
 ```bash
 cp .env.example .env
-# Edit .env with your GCP_PROJECT_ID, GCP_PROJECT_NUMBER, VPC_NAME, and GKE_SUBNET
+# Edit .env with your GCP_PROJECT_ID, VPC_NAME, and GKE_SUBNET
 source ./env.sh
 ```
 
