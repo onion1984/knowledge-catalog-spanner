@@ -1,6 +1,6 @@
 # Workshop Plan: Grounding AI Agents on Multi-Modal Spanner with Knowledge Catalog
 
-> **Target Repository:** `https://github.com/onion1984/knowlege-catalog-with-spanner`
+> **Target Repository:** `https://github.com/onion1984/knowledge-catalog-spanner`
 > **Document Stage:** Finalized High-Level Workshop Blueprint (Ready for Implementation — No Implementation Code Yet)
 
 ---
@@ -264,7 +264,7 @@ flowchart LR
 ## 8. Planned GitHub Repository Structure
 
 ```text
-knowlege-catalog-with-spanner/
+knowledge-catalog-spanner/
 ├── README.md                        # Workshop overview, self-paced 2-session roadmap & prerequisites
 ├── docs/
 │   ├── workshop-plan.md             # This finalized blueprint document

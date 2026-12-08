@@ -1,6 +1,6 @@
 # Detailed Implementation Plan: Knowledge Catalog with Multi-Modal Spanner Workshop
 
-> **Target Repository:** `https://github.com/onion1984/knowlege-catalog-with-spanner`
+> **Target Repository:** `https://github.com/onion1984/knowledge-catalog-spanner`
 > **Parent Blueprint:** [workshop-plan.md](./workshop-plan.md)
 > **Demo Deployment Project:** `driven-rig-474510-s8` (Project Number: `379924935547`, via local gitignored `.env`)
 > **Status:** Finalized After Design Review — **Awaiting Your Final Approval & IAM Authorization Before Implementation Starts.**
@@ -246,7 +246,7 @@ A clean, self-contained **FastAPI + single-page HTML/CSS/JS** web application se
 ## 8. Complete Planned Repository Structure
 
 ```text
-knowlege-catalog-with-spanner/
+knowledge-catalog-spanner/
 ├── .env.example                               # Parameterized template (project, region, VPC, subnet, model)
 ├── .gitignore                                 # Ignores .env, venv, eval/results, rendered temp files
 ├── env.sh                                     # Helper sourcing .env & exporting defaults
