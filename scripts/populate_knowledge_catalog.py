@@ -135,7 +135,7 @@ class DataplexPopulator:
         op_name = op.get("name")
         if not op_name or op.get("done"):
             return
-        for _ in range(45):
+        for _ in range(120):
             st, data = self.rest_get(op_name)
             if st >= 400:
                 raise RuntimeError(f"Failed polling LRO {label} (HTTP {st}): {data}")
@@ -180,15 +180,18 @@ class DataplexPopulator:
         tid = tid.split("@")[0]
         return f"projects/{p}/locations/{loc}/aspectTypes/{tid}"
 
-    def verify_spanner_sync(self) -> None:
-        check_entry = self.spanner_table_entry("ProductionBatches")
+    def entry_exists(self, entry_name: str) -> bool:
         st, _ = self.rest_get(
             f"projects/{self.project_id}/locations/{self.location}:lookupEntry",
-            params={"entry": check_entry},
+            params={"entry": entry_name},
         )
-        if st != 200:
+        return st == 200
+
+    def verify_spanner_sync(self) -> None:
+        check_entry = self.spanner_table_entry("ProductionBatches")
+        if not self.entry_exists(check_entry):
             print(
-                f"ERROR: Auto-harvested @spanner entry for ProductionBatches was not found in {self.location} (HTTP {st}).\n"
+                f"ERROR: Auto-harvested @spanner entry for ProductionBatches was not found in {self.location}.\n"
                 "Cloud Spanner metadata sync to Knowledge Catalog has not completed yet.\n"
                 "Run `./catalog/00_verify_spanner_sync.sh` to check sync status first.",
                 file=sys.stderr,
@@ -351,18 +354,22 @@ class DataplexPopulator:
                 }
             },
         )
-        self.patch_spanner_aspects(
-            self.spanner_graph_entry("SupplyChainGraph"),
-            {
-                f"{pnum}.{loc}.property-graph-spec": {
-                    "graph_name": "SupplyChainGraph",
-                    "node_labels": "Supplier(supplier_id), ComponentLot(lot_id), SubAssembly(subassembly_id), FinishedUnit(unit_serial), Machine(machine_id), ProductionBatch(plant_id, line_id, work_order_id, batch_id)",
-                    "edge_directions": "(Supplier)-[:SUPPLIES]->(ComponentLot)-[:USED_IN]->(SubAssembly)-[:ASSEMBLED_INTO]->(FinishedUnit); (Machine)-[:PRODUCED]->(ProductionBatch)-[:CONSUMED]->(ComponentLot)",
-                    "recommended_hop_bounds": "1 to 4 hops (always bound paths)",
-                    "gql_entry_pattern": "GRAPH SupplyChainGraph MATCH (l:ComponentLot {lot_id: 'Lot-409'})-[:USED_IN]->(sa:SubAssembly)-[:ASSEMBLED_INTO]->(u:FinishedUnit) RETURN DISTINCT u.unit_serial, u.customer_name, u.shipment_id ORDER BY u.unit_serial",
-                }
-            },
-        )
+        graph_entry = self.spanner_graph_entry("SupplyChainGraph")
+        if self.entry_exists(graph_entry):
+            self.patch_spanner_aspects(
+                graph_entry,
+                {
+                    f"{pnum}.{loc}.property-graph-spec": {
+                        "graph_name": "SupplyChainGraph",
+                        "node_labels": "Supplier(supplier_id), ComponentLot(lot_id), SubAssembly(subassembly_id), FinishedUnit(unit_serial), Machine(machine_id), ProductionBatch(plant_id, line_id, work_order_id, batch_id)",
+                        "edge_directions": "(Supplier)-[:SUPPLIES]->(ComponentLot)-[:USED_IN]->(SubAssembly)-[:ASSEMBLED_INTO]->(FinishedUnit); (Machine)-[:PRODUCED]->(ProductionBatch)-[:CONSUMED]->(ComponentLot)",
+                        "recommended_hop_bounds": "1 to 4 hops (always bound paths)",
+                        "gql_entry_pattern": "GRAPH SupplyChainGraph MATCH (l:ComponentLot {lot_id: 'Lot-409'})-[:USED_IN]->(sa:SubAssembly)-[:ASSEMBLED_INTO]->(u:FinishedUnit) RETURN DISTINCT u.unit_serial, u.customer_name, u.shipment_id ORDER BY u.unit_serial",
+                    }
+                },
+            )
+        else:
+            print("  [INFO] @spanner/SupplyChainGraph has not finished syncing yet — skipped property-graph-spec attachment (re-run later once graph sync lands).")
 
         print("\n=== MODULE 3 — Step 3: Create Custom Entry Group, Entry Type, Custom Entry & Link ===")
         st, data = self.rest_post(
@@ -648,6 +655,7 @@ class DataplexPopulator:
                 },
             ],
         )
+        graph_synced = self.entry_exists(self.spanner_graph_entry("SupplyChainGraph"))
         e_graph = upsert_cs_doc(
             "supply-chain-graph",
             "Graph Context: SupplyChainGraph (BOM & Lot Genealogy GQL)",
@@ -655,7 +663,7 @@ class DataplexPopulator:
             "Native Spanner Graph GQL topology, directed recall edges, hop bounds (1..4), and golden GQL queries.",
             "03-graph-context-supply-chain-graph.md",
             parent_id="agents",
-            resource=self.spanner_graph_entry("SupplyChainGraph"),
+            resource=self.spanner_graph_entry("SupplyChainGraph") if graph_synced else None,
             queries=[
                 {
                     "title": "Downstream Recall Blast Radius for Lot-409",
@@ -701,10 +709,13 @@ class DataplexPopulator:
         link_prefix = f"projects/{self.project_id}/locations/{loc}/entryGroups/{context_set_id}/entryLinks"
         ref_links = [
             ("ref-production-batches", e_batches, self.spanner_table_entry("ProductionBatches")),
-            ("ref-supply-chain-graph", e_graph, self.spanner_graph_entry("SupplyChainGraph")),
             ("ref-maintenance-logs", e_fts, self.spanner_table_entry("MaintenanceLogs")),
             ("ref-defect-library", e_vec, self.spanner_table_entry("DefectRootCauseLibrary")),
         ]
+        if graph_synced:
+            ref_links.insert(1, ("ref-supply-chain-graph", e_graph, self.spanner_graph_entry("SupplyChainGraph")))
+        else:
+            print("  [INFO] Skipped ref-supply-chain-graph link until @spanner/SupplyChainGraph finishes syncing.")
         for lid, src, tgt in ref_links:
             self.mcp_call(
                 "upsert_entry_link",
