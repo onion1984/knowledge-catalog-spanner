@@ -1,15 +1,15 @@
 # Module 4: Curating an Agent-Ready Context Set in Knowledge Studio
 
-**Estimated Time:** 45–60 minutes *(Session 2 — Hands-On in Knowledge Studio UI)*
+**Estimated Time:** 30–45 minutes *(Session 2 — Knowledge Studio Console + API/CLI)*
 
 > [!TIP]
-> **Fast-Forward Option:** If you want to recreate the Knowledge Studio Context Set, all 6 pages, golden queries, and Entry Links automatically instead of authoring them manually in the UI, run `./scripts/populate_knowledge_catalog.sh --module4-only` (or `./scripts/populate_knowledge_catalog.sh` for both Modules 3 & 4).
+> **Fast-Forward Option:** Run `./scripts/populate_knowledge_catalog.sh --module4-only` (or `./scripts/populate_knowledge_catalog.sh` for both Modules 3 & 4) to create and populate the entire Knowledge Studio Context Set, all 6 pages, golden queries, and Entry Links automatically.
 
 ---
 
 ## 1. What Is a Context Set — and Why Create One After Module 3?
 
-A very common question is: *"We already attached Custom Aspects, registered `TextEmbeddingModel`, and created a Business Glossary in Module 3. Why do we also need a **Context Set** in Knowledge Studio?"*
+A common question is: *"We already attached Custom Aspects, registered `TextEmbeddingModel`, and created a Business Glossary in Module 3. Why do we also need a **Context Set** in Knowledge Studio?"*
 
 Think of the difference like a **Library vs. a Mission Dossier**:
 
@@ -35,106 +35,72 @@ Think of the difference like a **Library vs. a Mission Dossier**:
 
 ## 2. Step-by-Step Hands-On Lab
 
-All copy-pasteable markdown pages and golden queries live under [`catalog/context_set_templates/`](../../catalog/context_set_templates/).
+All Markdown source documents and golden queries live under [`catalog/context_set_templates/`](../../catalog/context_set_templates/).
 
-### Step 1: Create the Context Set (`apexforge-mfg-context`)
-1. In Google Cloud Console, navigate to **Knowledge Catalog → Knowledge Studio → Context sets**.
-2. Click **+ Create context set**.
-3. Enter:
-   - **Display name:** `ApexForge Manufacturing Context`
-   - **Context set ID:** `apexforge-mfg-context`
-   - **Location:** **`asia-southeast1`**
-     > **Why `asia-southeast1`?** Regional `reference` Entry Links can only connect entries in the **same region**. Because your Spanner instance and `@spanner` entries live in `asia-southeast1`, your Context Set must also be in `asia-southeast1`.
-   - **Description:** `Bounded multi-modal Spanner context set for ApexForge Precision Manufacturing AI agents.`
-4. Click **Create**.
+### Step 1: Create the Context Set Container in Google Cloud Console
 
----
+You can create the Context Set container from either **Knowledge Studio** or **Metadata types**:
 
-### Step 2: Author the 6 Progressive-Disclosure Pages & Golden Queries
+- **Option A — Knowledge Studio (Recommended):**
+  1. In Google Cloud Console, go to **Knowledge Catalog → Studio** *(top item in the left navigation pane)*.
+  2. In the Knowledge Studio navigation pane, select **`Context sets`**.
+  3. Click **`Create context set`**.
+- **Option B — Metadata types:**
+  1. Go to **Knowledge Catalog → Manage metadata → Metadata types**.
+  2. Click **`Entry groups > Context set`**, then click **`Create`**.
 
-Open your new **`ApexForge Manufacturing Context`** Context Set. Create each of the 6 pages below by copying the markdown from `catalog/context_set_templates/` into the page editor, attaching the **Reference link** to the matching `@spanner` asset, and adding the **Golden Queries** listed under each page.
+In the **Create context set** pane, fill in:
+- **Display name:** `ApexForge Manufacturing Context`
+- **Context set ID:** `apexforge-mfg-context` *(cannot be changed after creation)*
+- **Region:** **`asia-southeast1`**
+  > **Why `asia-southeast1`?** Regional `reference` Entry Links can only connect entries in the **same region**. Because your Spanner database and `@spanner` entries live in `asia-southeast1`, your Context Set must also be in `asia-southeast1`.
+- **Description:** `Bounded multi-modal Spanner context set for ApexForge Precision Manufacturing AI agents.`
 
-#### Page 1 — Root Router (`agents`)
-- **Entry ID / Page Slug:** `agents`
-- **Document Type:** `context-set` *(Root page)*
-- **Display Name:** `ApexForge Manufacturing Context Set`
-- **Summary:** `Root router for ApexForge multi-modal Cloud Spanner rules, KPIs, Graph, FTS, Vector, and JSON contracts.`
-- **Content:** Paste [`catalog/context_set_templates/00-agents-router.md`](../../catalog/context_set_templates/00-agents-router.md)
-
-#### Page 2 — Concept SOP (`yield-kpis-and-recall-sop`)
-- **Entry ID / Page Slug:** `yield-kpis-and-recall-sop`
-- **Parent Page:** `agents`
-- **Document Type:** `concept`
-- **Display Name:** `Manufacturing Yield KPIs & Recall SOP`
-- **Summary:** `Authoritative First-Pass Yield (FPY) formula, staging-table exclusion, recall graph directionality, and cross-modal vibration SOP.`
-- **Content:** Paste [`catalog/context_set_templates/01-concept-yield-kpis-and-recall-sop.md`](../../catalog/context_set_templates/01-concept-yield-kpis-and-recall-sop.md)
-
-#### Page 3 — Table Context: `ProductionBatches` (`production-batches`)
-- **Entry ID / Page Slug:** `production-batches`
-- **Parent Page:** `agents`
-- **Document Type:** `table-context`
-- **Display Name:** `Table Context: ProductionBatches (Interleaved + IoT JSON)`
-- **Linked `@spanner` Resource (`reference` link):** `@spanner` → `apexforge_db` → **`ProductionBatches`**
-- **Content:** Paste [`catalog/context_set_templates/02-table-context-production-batches.md`](../../catalog/context_set_templates/02-table-context-production-batches.md)
-- **Golden Queries (`queries` aspect — add all 3 SQL queries from the bottom of that file):**
-  1. *First-Pass Yield (FPY) by Plant Q3 2026* (enforces `run_type='PRODUCTION' AND batch_status='COMPLETED'` on `ProductionBatches`, avoiding `ProductionBatches_Staging`)
-  2. *Latest 20 Completed Batches with Inspection Defects* (uses `@{FORCE_INDEX=IdxBatchesByPlantCompleted}` + full 4-key interleaved join to `QualityInspections`)
-  3. *High-Vibration Batches (JSON) Consuming Supplier-X Lots* (uses `CAST(JSON_VALUE(sensor_telemetry, '$.spindle_metrics.vibration_peak_rms_mm_s') AS FLOAT64) > 4.5`)
-
-#### Page 4 — Graph Context: `SupplyChainGraph` (`supply-chain-graph`)
-- **Entry ID / Page Slug:** `supply-chain-graph`
-- **Parent Page:** `agents`
-- **Document Type:** `table-context`
-- **Display Name:** `Graph Context: SupplyChainGraph (BOM & Lot Genealogy GQL)`
-- **Linked `@spanner` Resource (`reference` link):** `@spanner` → `apexforge_db` → **`SupplyChainGraph`** *(auto-harvested `cloud-spanner-graph` entry)*
-- **Content:** Paste [`catalog/context_set_templates/03-graph-context-supply-chain-graph.md`](../../catalog/context_set_templates/03-graph-context-supply-chain-graph.md)
-- **Golden Query (`queries` aspect):**
-  1. *Downstream Recall Blast Radius for Lot-409* (`GRAPH SupplyChainGraph MATCH (l:ComponentLot {lot_id: 'Lot-409'})-[:USED_IN]->(sa:SubAssembly)-[:ASSEMBLED_INTO]->(u:FinishedUnit) RETURN DISTINCT u.unit_serial, u.customer_name, u.shipment_id ORDER BY u.unit_serial`)
-
-#### Page 5 — Table Context: `MaintenanceLogs` (`maintenance-logs`)
-- **Entry ID / Page Slug:** `maintenance-logs`
-- **Parent Page:** `agents`
-- **Document Type:** `table-context`
-- **Display Name:** `Table Context: MaintenanceLogs (Full-Text Search Index)`
-- **Linked `@spanner` Resource (`reference` link):** `@spanner` → `apexforge_db` → **`MaintenanceLogs`**
-- **Content:** Paste [`catalog/context_set_templates/04-table-context-maintenance-logs.md`](../../catalog/context_set_templates/04-table-context-maintenance-logs.md)
-- **Golden Query (`queries` aspect):**
-  1. *Full-Text Search on CNC Maintenance Logs* (uses `SEARCH(m.log_notes_tokens, ...)` joined to `ProductionLines WHERE line_type = 'CNC_MILLING'` instead of `LIKE`)
-
-#### Page 6 — Table Context: `DefectRootCauseLibrary` (`defect-root-cause-library`)
-- **Entry ID / Page Slug:** `defect-root-cause-library`
-- **Parent Page:** `agents`
-- **Document Type:** `table-context`
-- **Display Name:** `Table Context: DefectRootCauseLibrary (Vector + ML.PREDICT)`
-- **Linked `@spanner` Resource (`reference` link):** `@spanner` → `apexforge_db` → **`DefectRootCauseLibrary`**
-- **Content:** Paste [`catalog/context_set_templates/05-table-context-defect-root-cause-library.md`](../../catalog/context_set_templates/05-table-context-defect-root-cause-library.md)
-- **Golden Query (`queries` aspect):**
-  1. *Semantic Search via In-DB TextEmbeddingModel* (single-statement `ML.PREDICT(MODEL TextEmbeddingModel, ...)` + `COSINE_DISTANCE` + mandatory `WHERE d.embedding IS NOT NULL`)
+Click **`Create`**.
 
 ---
 
-### Step 3: Wire Cross-Document `related` Links for Multi-Modal Discovery
+### Step 2: Populate the 6 Spanner Context Set Pages, Golden Queries & Entry Links
 
-**Why:** Linking your Context Set documents via **`related`** Entry Links creates a connected subgraph inside Knowledge Studio so both humans and agents see how KPIs, IoT batches, Supply Chain Graph lineage, and Vector root-cause investigations reinforce one another:
+> [!NOTE]
+> **Why API / CLI for Cloud Spanner Context Set Pages?**
+> Knowledge Studio's built-in automated enrichment tasks in the Console currently target **BigQuery and Lakehouse** tables. For **Cloud Spanner**, official Knowledge Catalog documentation recommends populating Context Set Document entries (`agents`, `concept`, `table-context`, `queries` aspect, and `reference`/`related` Entry Links) via **programmatic APIs / CLI** or **Data Agent Kit**.
 
-- Link **`agents`** ↔ each of the 5 child docs (`yield-kpis-and-recall-sop`, `production-batches`, `supply-chain-graph`, `maintenance-logs`, `defect-root-cause-library`).
-- Link **`yield-kpis-and-recall-sop`** ↔ `production-batches` and `supply-chain-graph`.
-- Link **`production-batches`** ↔ `supply-chain-graph` and `defect-root-cause-library` *(supports cross-modal Q6!)*.
+First, review the 6 curated source templates in [`catalog/context_set_templates/`](../../catalog/context_set_templates/) to see exactly what gets published into `apexforge-mfg-context`:
+
+| # | Entry ID | `document.type` | Source Template | Linked `@spanner` Asset (`reference` link) | Golden Queries (`queries` aspect) |
+| :-: | :--- | :--- | :--- | :--- | :--- |
+| 1 | `agents` | `context-set` | [`00-agents-router.md`](../../catalog/context_set_templates/00-agents-router.md) | *(Root router)* | — |
+| 2 | `yield-kpis-and-recall-sop` | `concept` | [`01-concept-yield-kpis-and-recall-sop.md`](../../catalog/context_set_templates/01-concept-yield-kpis-and-recall-sop.md) | *(Cross-table SOP)* | — |
+| 3 | `production-batches` | `table-context` | [`02-table-context-production-batches.md`](../../catalog/context_set_templates/02-table-context-production-batches.md) | `@spanner` `ProductionBatches` | 3 SQL queries (FPY Q3 2026, `FORCE_INDEX` latest 20 batches, IoT JSON vibration > 4.5 + Supplier-X) |
+| 4 | `supply-chain-graph` | `table-context` | [`03-graph-context-supply-chain-graph.md`](../../catalog/context_set_templates/03-graph-context-supply-chain-graph.md) | `@spanner` `SupplyChainGraph` | 1 GQL query (downstream recall blast radius for `Lot-409`) |
+| 5 | `maintenance-logs` | `table-context` | [`04-table-context-maintenance-logs.md`](../../catalog/context_set_templates/04-table-context-maintenance-logs.md) | `@spanner` `MaintenanceLogs` | 1 FTS query (`SEARCH(m.log_notes_tokens, ...)` on CNC milling lines) |
+| 6 | `defect-root-cause-library` | `table-context` | [`05-table-context-defect-root-cause-library.md`](../../catalog/context_set_templates/05-table-context-defect-root-cause-library.md) | `@spanner` `DefectRootCauseLibrary` | 1 Vector + In-DB ML query (`ML.PREDICT(MODEL TextEmbeddingModel, ...)` + `COSINE_DISTANCE` + `WHERE embedding IS NOT NULL`) |
+
+It also wires **9 cross-document `related` Entry Links** (`agents` ↔ all 5 docs, `yield-kpis-and-recall-sop` ↔ `production-batches` & `supply-chain-graph`, and `production-batches` ↔ `supply-chain-graph` & `defect-root-cause-library` for cross-modal **Q6**).
+
+Publish all 6 pages, golden queries, and 13 Entry Links into your newly created `apexforge-mfg-context` Context Set:
+```bash
+./scripts/populate_knowledge_catalog.sh --module4-only
+```
 
 ---
 
-### Step 4: Inspect the Active Context Graph, Verify IAM & Test Live!
+### Step 3: Inspect the Context Set, Verify Permissions & Test Live in Console
 
-1. **Inspect Visually:** In Knowledge Studio, open **`ApexForge Manufacturing Context`** and view the **Context Graph / Relationships** view. Confirm you can visually trace:
-   - `agents` → `yield-kpis-and-recall-sop` → `production-batches` → `@spanner ProductionBatches`
-   - `agents` → `supply-chain-graph` → `@spanner SupplyChainGraph`
-   - `agents` → `defect-root-cause-library` → `@spanner DefectRootCauseLibrary` ↔ `text-embedding-model`
-2. **Verify Agent IAM Access:** Open the Context Set's **Permissions / IAM** tab and confirm your Workload Identity service account (`adk-workshop-agent@<GCP_PROJECT_ID>.iam.gserviceaccount.com`) has **`roles/dataplex.contentUser`** (already granted project-wide by `./deploy/02_setup_iam.sh`, or grant directly on the Context Set for least privilege).
-3. **Verify via Reset Dry-Run Scanner (Read-Only):**
+1. **Inspect Entries & Linked Assets in Knowledge Studio:**
+   - Go to **Knowledge Catalog → Studio → `Context sets`** (or **Manage metadata → Metadata types → `Entry groups > Context set`**).
+   - Click **`ApexForge Manufacturing Context`** (`apexforge-mfg-context`).
+   - Review the **Container metadata** (`asia-southeast1`) and the **Entries table** listing all 6 documents (`agents`, `yield-kpis-and-recall-sop`, `production-batches`, `supply-chain-graph`, `maintenance-logs`, `defect-root-cause-library`) along with their **Entry type** (`document`) and **Linked assets** (`ProductionBatches`, `SupplyChainGraph`, `MaintenanceLogs`, `DefectRootCauseLibrary`).
+2. **Verify Agent IAM Permissions:**
+   - In the Context Set top action bar, click **`Permissions`** and confirm your Workload Identity service account (`adk-workshop-agent@<GCP_PROJECT_ID>.iam.gserviceaccount.com`) has **`roles/dataplex.contentUser`** (already granted at project level by `./deploy/02_setup_iam.sh`, or grant it directly here for least-privilege scoping).
+3. **Verify via Read-Only Scanner:**
    ```bash
    ./scripts/reset_knowledge_catalog.sh --dry-run
    ```
-   Confirm it detects all **6 Context Set entries** under `apexforge-mfg-context` plus your **`reference`** and **`related`** Entry Links!
-4. **Live Smoke Test in the Comparison UI:** Open your hosted Side-by-Side Comparison UI (`http://<EXTERNAL_IP>`), click **Q1** (or **Q3** / **Q4**), and click **Run Comparison**. Watch the **Grounded Agent** panel call `kc_list_entries` → `kc_lookup_context` → execute **1 optimal Spanner query** in **4 turns with 0 retries**!
+   Confirm it detects all **6 Context Set entries**, **4 `reference` links**, and **9 `related` links** under `apexforge-mfg-context`.
+4. **Live Smoke Test in the Comparison UI:**
+   - Open your hosted Side-by-Side Comparison UI (`http://<EXTERNAL_IP>`), click **Q1** (or **Q3** / **Q4**), and click **Run Comparison**.
+   - Watch the **Grounded Agent** call `kc_list_entries` → `kc_lookup_context` → execute **1 optimal Spanner query** in **4 turns with 0 retries**!
 
 ➡️ **Next:** [Module 5: Grounded Agent & Before/After Benchmark](../05-grounded-agent-benchmark/README.md)

@@ -1,6 +1,6 @@
 # Business Glossary Template: `apexforge-mfg-glossary`
 
-Create this Business Glossary in **Knowledge Catalog → Glossaries** (Location: `asia-southeast1` or `global`) and link the terms to physical `@spanner` columns using **`definition`** Entry Links and to each other using **`synonym`** Entry Links.
+Create this Business Glossary in **Knowledge Catalog → Manage metadata → Glossaries** (Location: `asia-southeast1`) and link the terms to physical `@spanner` columns using **`definition`** Entry Links and to each other using **`synonym`** Entry Links.
 
 ## Glossary Metadata
 - **Glossary ID:** `apexforge-mfg-glossary`
@@ -26,7 +26,7 @@ Create this Business Glossary in **Knowledge Catalog → Glossaries** (Location:
 ### Category 2: Supply Chain & Quality Traceability
 4. **Term: `Lot Genealogy`**
    - **Overview:** End-to-end Bill of Materials (BOM) and component lot lineage connecting upstream raw material suppliers (`Supplier`) through `ComponentLot` and `SubAssembly` to shipped `FinishedUnit` serials. Modeled in Cloud Spanner as `SupplyChainGraph`.
-   - **Entry Links:** `related` ↔ Custom Entry `supply-chain-graph`
+   - **Entry Links:** `related` ↔ `@spanner` `SupplyChainGraph`
 5. **Term: `Critical Non-Conformance`**
    - **Overview:** Any batch or maintenance event breaching ISO/AS9100 operational tolerances, including spindle vibration `> 4.5 mm/s RMS`, bearing temperature `> 85.0 °C`, or `CRITICAL` maintenance logs documenting spindle chatter or thermal shutdown.
    - **Entry Links:** `definition` ← `@spanner` `QualityIncidentReports` & `MaintenanceLogs`

@@ -18,8 +18,8 @@
 - **Continuous Context Governance:** Re-run `eval/run_benchmark.py --mode compare` in CI whenever schemas or Context Set rules change.
 
 ## 3. Tear Down Workshop Resources (Stop Billing)
-When you are finished with the workshop, run the interactive cleanup script:
+When you are finished with the workshop, remove custom Knowledge Catalog resources first (optional, preserves `@spanner` until Spanner itself is deleted) and then tear down the GCP infrastructure:
 ```bash
-./scripts/cleanup.sh
+./scripts/reset_knowledge_catalog.sh   # removes Context Set, Glossary, Custom Aspects/Entries/Types
+./scripts/cleanup.sh                   # removes GKE Autopilot, Spanner Enterprise, Artifact Registry, SA
 ```
-*(Remember to also delete your Knowledge Studio Context Set, Business Glossary, and custom Aspect/Entry Types in the Cloud Console if desired.)*
