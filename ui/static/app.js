@@ -258,7 +258,10 @@ function applyRunModeLayout(mode) {
 
   baselineCard.hidden = !showBaseline;
   groundedCard.hidden = !showGrounded;
+  baselineCard.style.display = showBaseline ? "" : "none";
+  groundedCard.style.display = showGrounded ? "" : "none";
   grid.classList.toggle("single-pane", mode !== "both");
+  grid.style.gridTemplateColumns = mode === "both" ? "" : "1fr";
 
   if (mode !== "both") {
     deltaBar.hidden = true;
@@ -381,6 +384,12 @@ async function runPrompt(promptText) {
 }
 
 async function init() {
+  document.querySelectorAll('input[name="run-mode"]').forEach((radio) => {
+    radio.addEventListener("change", () => applyRunModeLayout(radio.value));
+  });
+  const initialMode = document.querySelector('input[name="run-mode"]:checked')?.value || "both";
+  applyRunModeLayout(initialMode);
+
   const res = await fetch("/api/questions");
   const data = await res.json();
   const cfg = data.config || {};
@@ -412,12 +421,6 @@ async function init() {
     });
     pills.appendChild(btn);
   });
-
-  document.querySelectorAll('input[name="run-mode"]').forEach((radio) => {
-    radio.addEventListener("change", () => applyRunModeLayout(radio.value));
-  });
-  const initialMode = document.querySelector('input[name="run-mode"]:checked')?.value || "both";
-  applyRunModeLayout(initialMode);
 
   document.getElementById("prompt-form").addEventListener("submit", (e) => {
     e.preventDefault();

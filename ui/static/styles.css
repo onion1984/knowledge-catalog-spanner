@@ -209,7 +209,17 @@ body {
 }
 
 .agent-card[hidden] {
-  display: none;
+  display: none !important;
+}
+
+body:has(input[name="run-mode"][value="baseline"]:checked) #card-grounded,
+body:has(input[name="run-mode"][value="grounded"]:checked) #card-baseline {
+  display: none !important;
+}
+
+body:has(input[name="run-mode"][value="baseline"]:checked) .comparison-grid,
+body:has(input[name="run-mode"][value="grounded"]:checked) .comparison-grid {
+  grid-template-columns: 1fr;
 }
 
 .card-header {
