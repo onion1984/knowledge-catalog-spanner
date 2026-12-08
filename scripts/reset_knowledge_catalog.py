@@ -200,17 +200,16 @@ def collect_plan(
             if matched_keys:
                 custom_aspects_to_detach.append((ename, sorted(matched_keys)))
         for link in client.lookup_entry_links(loc, ename):
-            # Only collect links involving our custom entry groups, context set, or glossary
+            # Only collect links outside Context Sets (Context Set links are auto-removed with their entries)
             refs_str = " ".join(r.get("name", "") for r in link.get("entryReferences", []))
             lname = link.get("name", "")
-            if any(tok in refs_str or tok in lname for tok in (context_set_id, custom_eg, glossary_id)):
+            if f"/entryGroups/{context_set_id}/" in lname:
+                continue
+            if any(tok in refs_str or tok in lname for tok in (custom_eg, glossary_id)):
                 links_to_delete[lname] = link
 
-    # 2. Context Set entries & links
+    # 2. Context Set entries (deleting Context Set entries automatically removes their links)
     cs_entries = client.list_entries(loc, context_set_id)
-    for e in cs_entries:
-        for link in client.lookup_entry_links(loc, e["name"]):
-            links_to_delete[link["name"]] = link
     cs_exists = client.get(f"projects/{client.project_id}/locations/{loc}/entryGroups/{context_set_id}")[0] == 200
 
     # 3. Custom Entry Group entries & links (exclude system-managed `<eg>_entry` root marker)

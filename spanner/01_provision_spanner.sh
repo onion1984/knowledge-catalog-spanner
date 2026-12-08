@@ -38,10 +38,7 @@ else
     --quiet
 fi
 
-echo "==> Ensuring Spanner service agent exists and granting roles/aiplatform.user (${SPANNER_SERVICE_AGENT})..."
-gcloud beta services identity create \
-  --service=spanner.googleapis.com \
-  --project="${GCP_PROJECT_ID}" >/dev/null 2>&1 || true
+echo "==> Granting roles/aiplatform.user to Spanner service agent (${SPANNER_SERVICE_AGENT})..."
 gcloud projects add-iam-policy-binding "${GCP_PROJECT_ID}" \
   --member="serviceAccount:${SPANNER_SERVICE_AGENT}" \
   --role="roles/aiplatform.user" \
