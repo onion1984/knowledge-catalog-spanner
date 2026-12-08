@@ -1,6 +1,6 @@
 # Module 3: Building the Semantic & Custom Multi-Modal Layer
 
-**Estimated Time:** 45–60 minutes *(Session 2 — Hands-On in Knowledge Catalog Console + CLI)*
+**Estimated Time:** 45–60 minutes *(Hands-On in Knowledge Catalog Console + CLI)*
 
 > [!TIP]
 > **Reset or Fast-Forward Options:**
@@ -234,4 +234,6 @@ Confirm you see:
 - **1 Custom Entry Group** (`apexforge-multimodal-assets`), **1 Custom Entry Type** (`spanner-remote-ml-model`), **1 Custom Entry** (`text-embedding-model`) + **`related` Entry Link**
 - **1 Business Glossary** (`apexforge-mfg-glossary`) with your 5 manufacturing terms and `synonym`/`definition` links
 
-➡️ **Next:** [Module 4: Curating an Agent-Ready Context Set in Knowledge Studio](../04-knowledge-studio-context/README.md)
+---
+
+⬅️ **Previous:** [Module 2: Knowledge Catalog 101 & `@spanner` Discovery](../02-kc-spanner-discovery/README.md) · 🏠 [Workshop Home](../../README.md) · ➡️ **Next:** [Module 4: Curating an Agent-Ready Context Set in Knowledge Studio](../04-knowledge-studio-context/README.md)

@@ -1,6 +1,6 @@
 # Module 4: Curating an Agent-Ready Context Set in Knowledge Studio
 
-**Estimated Time:** 30–45 minutes *(Session 2 — Knowledge Studio Console + API/CLI)*
+**Estimated Time:** 30–45 minutes *(Knowledge Studio Console + API/CLI)*
 
 > [!TIP]
 > **Fast-Forward Option:** Run `./scripts/populate_knowledge_catalog.sh --module4-only` (or `./scripts/populate_knowledge_catalog.sh` for both Modules 3 & 4) to create and populate the entire Knowledge Studio Context Set, all 6 pages, golden queries, and Entry Links automatically.
@@ -77,9 +77,66 @@ First, review the 6 curated source templates in [`catalog/context_set_templates/
 | 5 | `maintenance-logs` | `table-context` | [`04-table-context-maintenance-logs.md`](../../catalog/context_set_templates/04-table-context-maintenance-logs.md) | `@spanner` `MaintenanceLogs` | 1 FTS query (`SEARCH(m.log_notes_tokens, ...)` on CNC milling lines) |
 | 6 | `defect-root-cause-library` | `table-context` | [`05-table-context-defect-root-cause-library.md`](../../catalog/context_set_templates/05-table-context-defect-root-cause-library.md) | `@spanner` `DefectRootCauseLibrary` | 1 Vector + In-DB ML query (`ML.PREDICT(MODEL TextEmbeddingModel, ...)` + `COSINE_DISTANCE` + `WHERE embedding IS NOT NULL`) |
 
-It also wires **9 cross-document `related` Entry Links** (`agents` ↔ all 5 docs, `yield-kpis-and-recall-sop` ↔ `production-batches` & `supply-chain-graph`, and `production-batches` ↔ `supply-chain-graph` & `defect-root-cause-library` for cross-modal **Q6**).
+### How the 9 Cross-Document `related` Entry Links (and 4 `reference` Links) Are Wired
 
-Publish all 6 pages, golden queries, and 13 Entry Links into your newly created `apexforge-mfg-context` Context Set:
+In Knowledge Catalog, a Context Set is not just a flat folder of Markdown files—it is a **connected subgraph** inside the `apexforge-mfg-context` Entry Group. [`scripts/populate_knowledge_catalog.py`](../../scripts/populate_knowledge_catalog.py) wires two distinct built-in system **Entry Link Types** inside `projects/<PROJECT_ID>/locations/asia-southeast1/entryGroups/apexforge-mfg-context/entryLinks/<link_id>`:
+
+1. **4 Directional `reference` Entry Links** (`projects/dataplex-types/locations/global/entryLinkTypes/reference`):
+   - Connect each Table/Graph Context page (`type: "SOURCE"`) to its live auto-harvested `@spanner` asset (`type: "TARGET"`): `production-batches → @spanner/ProductionBatches`, `supply-chain-graph → @spanner/SupplyChainGraph`, `maintenance-logs → @spanner/MaintenanceLogs`, `defect-root-cause-library → @spanner/DefectRootCauseLibrary`.
+   - This binds curated query rules and golden SQL/GQL directly to live Spanner column schemas.
+2. **9 Symmetric `related` Entry Links** (`projects/dataplex-types/locations/global/entryLinkTypes/related`):
+   - Connect Context Set documents to **each other** (both endpoints use `type: "UNSPECIFIED"` because `related` is symmetric):
+     - **Hub-and-spoke router links (5):** `agents` ↔ `yield-kpis-and-recall-sop`, `production-batches`, `supply-chain-graph`, `maintenance-logs`, `defect-root-cause-library`.
+     - **SOP-to-asset links (2):** `yield-kpis-and-recall-sop` ↔ `production-batches` (FPY formula & staging exclusion) and `supply-chain-graph` (recall directionality).
+     - **Cross-modal workflow links (2):** `production-batches` ↔ `supply-chain-graph` and `production-batches` ↔ `defect-root-cause-library` — enabling cross-modal **Q6** (*IoT JSON vibration on `ProductionBatches` → Supplier-X lot lineage in `SupplyChainGraph` → semantic root-cause match in `DefectRootCauseLibrary`*).
+
+```mermaid
+flowchart LR
+    Agents["agents (Router)"]
+    SOP["yield-kpis-and-recall-sop"]
+    Batches["production-batches"]
+    Graph["supply-chain-graph"]
+    FTS["maintenance-logs"]
+    Vec["defect-root-cause-library"]
+
+    Agents <-->|related| SOP
+    Agents <-->|related| Batches
+    Agents <-->|related| Graph
+    Agents <-->|related| FTS
+    Agents <-->|related| Vec
+    SOP <-->|related| Batches
+    SOP <-->|related| Graph
+    Batches <-->|"related (Q6)"| Graph
+    Batches <-->|"related (Q6)"| Vec
+
+    Batches -.->|reference| SpB["@spanner ProductionBatches"]
+    Graph -.->|reference| SpG["@spanner SupplyChainGraph"]
+    FTS -.->|reference| SpM["@spanner MaintenanceLogs"]
+    Vec -.->|reference| SpD["@spanner DefectRootCauseLibrary"]
+```
+
+**Under the hood (exact API / Managed MCP call):** Each link is created via Knowledge Catalog Managed MCP `upsert_entry_link` (backed by Dataplex API `projects.locations.entryGroups.entryLinks.create`) inside the `apexforge-mfg-context` Entry Group:
+
+```json
+{
+  "name": "projects/<PROJECT_ID>/locations/asia-southeast1/entryGroups/apexforge-mfg-context/entryLinks/rel-batches-graph",
+  "allowMissing": true,
+  "entryLinkType": "projects/dataplex-types/locations/global/entryLinkTypes/related",
+  "entryReferences": [
+    {
+      "name": "projects/<PROJECT_ID>/locations/asia-southeast1/entryGroups/apexforge-mfg-context/entries/production-batches",
+      "type": "UNSPECIFIED"
+    },
+    {
+      "name": "projects/<PROJECT_ID>/locations/asia-southeast1/entryGroups/apexforge-mfg-context/entries/supply-chain-graph",
+      "type": "UNSPECIFIED"
+    }
+  ]
+}
+```
+*(For directional `reference` links, `entryLinkType` is `.../entryLinkTypes/reference` and the two `entryReferences` specify `"type": "SOURCE"` for the Context Set doc and `"type": "TARGET"` for the `@spanner` entry.)*
+
+Publish all 6 pages, golden queries, and all Entry Links into your newly created `apexforge-mfg-context` Context Set:
 ```bash
 ./scripts/populate_knowledge_catalog.sh --module4-only
 ```
@@ -122,4 +179,6 @@ In production, you typically run **multiple specialized agents** (for example, a
      ```
    - Knowledge Catalog enforces IAM at the Entry Group boundary, ensuring one agent cannot read or be prompt-injected into accessing another domain's Context Set.
 
-➡️ **Next:** [Module 5: Grounded Agent & Before/After Benchmark](../05-grounded-agent-benchmark/README.md)
+---
+
+⬅️ **Previous:** [Module 3: Building the Semantic & Custom Multi-Modal Layer](../03-aspects-glossary-links/README.md) · 🏠 [Workshop Home](../../README.md) · ➡️ **Next:** [Module 5: Grounded Agent & Before/After Benchmark](../05-grounded-agent-benchmark/README.md)

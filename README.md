@@ -60,20 +60,20 @@ flowchart TD
 | **4. Full-Text Search** | `MaintenanceLogs`, `QualityIncidentReports` | Hidden generated `TOKENLIST` columns (`log_notes_tokens`, `summary_tokens`) backed by `MaintenanceLogsSearchIdx` (partitioned by `plant_id`) and `QualityIncidentsSearchIdx` | Indexed tokenized search using `SEARCH(log_notes_tokens, ...)` instead of slow full-scan `LIKE '%...'` (**Q4**). |
 | **5. Vector / Hybrid Search + In-DB ML** | `DefectRootCauseLibrary` + Remote ML Model `TextEmbeddingModel` | `embedding ARRAY<FLOAT64>(vector_length=>768)`, `DefectLibraryVectorIdx` (`COSINE`, `WHERE embedding IS NOT NULL`), `DefectLibrarySearchIdx`, and `CREATE MODEL TextEmbeddingModel` backed by Vertex AI `text-embedding-005` | Single-statement semantic search combining in-database `ML.PREDICT(MODEL TextEmbeddingModel, ...)` with `COSINE_DISTANCE` / `APPROX_COSINE_DISTANCE` (**Q5** & **Q6**). |
 
-## Self-Paced 2-Session Roadmap
+## Self-Paced Workshop Roadmap
 
-> **Sync Timing Note:** Cloud Spanner automatically syncs technical metadata to Knowledge Catalog (`@spanner`) on a periodic **~6-hour cadence** (there is no manual ad-hoc sync trigger). Complete **Session 1 (Modules 0–1)** immediately, then resume **Session 2 (Modules 2–6)** after the sync checkpoint.
+> **Spanner → Knowledge Catalog Sync Timing:** Newly provisioned Spanner tables typically appear automatically in Knowledge Catalog (`@spanner`) within **1–5 minutes** (so you can usually complete Modules 0–6 in **one continuous session**). Property Graph entries (`SupplyChainGraph`) may take slightly longer, and Google Cloud's documented periodic sync window is **up to ~6 hours** with no manual sync trigger—run `./catalog/00_verify_spanner_sync.sh` after Module 1 to confirm readiness before starting Module 2.
 
-| Session | Module | Focus |
+| Step | Module | Focus |
 | :--- | :--- | :--- |
-| **Session 1 (Immediate)** | [Module 0: Setup](./modules/00-setup/README.md) | Configure `.env`, provision Spanner Enterprise (`asia-southeast1`), seed multi-modal data (starts ~6h sync), and deploy the Side-by-Side UI to GKE Autopilot behind an HTTP LoadBalancer. |
-| **Session 1 (Immediate)** | [Module 1: Baseline Agent](./modules/01-baseline-agent/README.md) | Watch the un-grounded Baseline ADK Agent struggle in the live UI and run `eval/run_benchmark.py --mode baseline`. |
-| **⏳ Sync Checkpoint** | Wait ~6 hours | Run `./catalog/00_verify_spanner_sync.sh` to confirm `@spanner` entries have landed. |
-| **Session 2 (Post-Sync)** | [Module 2: KC + `@spanner` Discovery](./modules/02-kc-spanner-discovery/README.md) | Inspect auto-harvested `@spanner` entries and complete the Multi-Modal Context Gap Audit. |
-| **Session 2 (Post-Sync)** | [Module 3: Aspects, Custom Entry, Glossary & Links](./modules/03-aspects-glossary-links/README.md) | Create Custom Aspect Types, enrich `@spanner` tables & `SupplyChainGraph`, register `TextEmbeddingModel` as a Custom Entry, build the Manufacturing Glossary, and connect Entry Links in the UI. |
-| **Session 2 (Post-Sync)** | [Module 4: Knowledge Studio Context Set](./modules/04-knowledge-studio-context/README.md) | Curate the bounded `apexforge-mfg-context` Context Set with domain SOPs and compile-checked golden queries in **Knowledge Studio**. |
-| **Session 2 (Post-Sync)** | [Module 5: Grounded Agent & Before/After Benchmark](./modules/05-grounded-agent-benchmark/README.md) | Run Q1–Q6 side-by-side in the GKE Web UI and generate the automated Before vs. After Scorecard (`--mode compare`). |
-| **Session 2 (Post-Sync)** | [Module 6: Production Ops & Cleanup](./modules/06-production-operations/README.md) | Review Knowledge Studio IAM boundaries, Spanner instance-move aspect export/import, and tear down workshop resources cleanly. |
+| **Start Here** | [Module 0: Setup](./modules/00-setup/README.md) | Configure `.env`, provision Spanner Enterprise (`asia-southeast1`), seed multi-modal data (starts automatic `@spanner` sync), and deploy the Side-by-Side UI to GKE Autopilot behind an HTTP LoadBalancer. |
+| **Baseline** | [Module 1: Baseline Agent](./modules/01-baseline-agent/README.md) | Watch the un-grounded Baseline ADK Agent probe raw DDL in the live UI and run `eval/run_benchmark.py --mode baseline`. |
+| **Sync Check** | Verify `@spanner` (~1–5 min typical; up to 6h max) | Run `./catalog/00_verify_spanner_sync.sh` to confirm `@spanner` entries have landed. |
+| **Discovery** | [Module 2: KC + `@spanner` Discovery](./modules/02-kc-spanner-discovery/README.md) | Inspect auto-harvested `@spanner` entries and complete the Multi-Modal Context Gap Audit. |
+| **Semantic Layer** | [Module 3: Aspects, Custom Entry, Glossary & Links](./modules/03-aspects-glossary-links/README.md) | Create Custom Aspect Types, enrich `@spanner` tables & `SupplyChainGraph`, register `TextEmbeddingModel` as a Custom Entry, build the Manufacturing Glossary, and connect Entry Links. |
+| **Context Set** | [Module 4: Knowledge Studio Context Set](./modules/04-knowledge-studio-context/README.md) | Curate the bounded `apexforge-mfg-context` Context Set with domain SOPs, golden SQL/GQL queries, and cross-document Entry Links in **Knowledge Studio**. |
+| **Benchmark** | [Module 5: Grounded Agent & Before/After Benchmark](./modules/05-grounded-agent-benchmark/README.md) | Run Q1–Q6 side-by-side in the GKE Web UI and generate the automated Before vs. After Scorecard (`--mode compare`). |
+| **Ops & Cleanup** | [Module 6: Production Ops & Cleanup](./modules/06-production-operations/README.md) | Review Knowledge Studio IAM boundaries, Spanner instance-move aspect export/import, and tear down workshop resources cleanly. |
 
 ## Quickstart
 ```bash

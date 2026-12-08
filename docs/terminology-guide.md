@@ -28,3 +28,7 @@ Google Cloud **Knowledge Catalog** (formerly *Dataplex Universal Catalog*) turns
    Custom Aspect Types attach to **Entries** and **Schema Columns**—not to Entry Links (which support specific built-in system aspect types).
 4. **Why create a Context Set if `@spanner` already has Aspects?**
    Enterprise catalogs hold thousands of tables across many projects. A **Context Set** (`type="context-set"`) gives your AI agent a bounded, progressive-disclosure container (`agents` router → concept SOPs → Table/Graph Context + compile-checked golden queries in the `queries` aspect) so the agent gets high-signal grounding in minimal tokens without catalog noise.
+
+---
+
+🏠 [Back to Workshop Home](../README.md)

@@ -1,6 +1,6 @@
 # Module 1: The Baseline — Watching an Un-Grounded ADK Agent Struggle
 
-**Estimated Time:** 30 minutes *(Session 1 — Run Immediately, No KC Sync Needed)*
+**Estimated Time:** 30 minutes *(No Knowledge Catalog Curation Yet)*
 
 ## Objectives
 Experience firsthand why giving an LLM raw Spanner DDL (`get_database_ddl`) without Knowledge Catalog produces low accuracy, high LLM turn counts, and inefficient Spanner query plans.
@@ -23,11 +23,13 @@ cat eval/results/scorecard_baseline.md
 ```
 Keep `eval/results/scorecard_baseline.md`—you will compare against it directly in Module 5!
 
-## ⏳ Self-Paced Sync Checkpoint (~6 Hours)
-Cloud Spanner syncs technical metadata to Knowledge Catalog (`@spanner`) automatically roughly every **6 hours**. Check readiness before starting Session 2:
+## ⏳ Sync Checkpoint (Typically 1–5 Minutes; Up to ~6 Hours Max)
+Newly created Cloud Spanner tables typically appear automatically in Knowledge Catalog (`@spanner`) within **1–5 minutes** (so by the time you finish Module 1, your tables are usually already synced!). Property Graph entries (`SupplyChainGraph`) can take slightly longer, and Google Cloud's documented periodic sync cadence is up to **~6 hours** with no manual trigger. Check readiness before starting Module 2:
 ```bash
 ./catalog/00_verify_spanner_sync.sh
 ```
-Once `@spanner` entries for `apexforge_db` tables appear, continue to **Module 2**.
+Once `@spanner` entries for `apexforge_db` tables appear, continue directly to **Module 2**.
 
-➡️ **Next:** [Module 2: Knowledge Catalog 101 & `@spanner` Discovery](../02-kc-spanner-discovery/README.md)
+---
+
+⬅️ **Previous:** [Module 0: Setup](../00-setup/README.md) · 🏠 [Workshop Home](../../README.md) · ➡️ **Next:** [Module 2: Knowledge Catalog 101 & `@spanner` Discovery](../02-kc-spanner-discovery/README.md)

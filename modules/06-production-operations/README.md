@@ -13,8 +13,8 @@
 - **Dynamic Token Refresh:** Always use ADK's `McpToolset(..., header_provider=get_adc_headers)` rather than static startup headers so long-running GKE pods never hit 60-minute OAuth2 token expiration.
 
 ## 2. Lifecycle & Spanner Schema Evolution
-- **~6-Hour Auto-Sync Window:** After Spanner DDL changes, verify updates appear in `@spanner` before linking new columns.
-- **Spanner Instance Configuration Moves:** Moving a Spanner instance deletes source `@spanner` entries and aspects. Always **Export** custom aspects (`gcloud dataplex entries lookup --view=all`) → **Move** → wait ~6h for sync → **Import** (`gcloud dataplex entries update-aspects`).
+- **Automatic `@spanner` Sync Window:** Newly created Spanner tables typically appear in `@spanner` within **1–5 minutes** (Property Graph entries may take slightly longer; Google Cloud's documented periodic sync window is up to **~6 hours**). After Spanner DDL changes, verify updates appear in `@spanner` (`./catalog/00_verify_spanner_sync.sh`) before linking new columns.
+- **Spanner Instance Configuration Moves:** Moving a Spanner instance deletes source `@spanner` entries and aspects. Always **Export** custom aspects (`gcloud dataplex entries lookup --view=all`) → **Move** → wait for destination `@spanner` sync → **Import** (`gcloud dataplex entries update-aspects`).
 - **Continuous Context Governance:** Re-run `eval/run_benchmark.py --mode compare` in CI whenever schemas or Context Set rules change.
 
 ## 3. Tear Down Workshop Resources (Stop Billing)
@@ -23,3 +23,7 @@ When you are finished with the workshop, remove custom Knowledge Catalog resourc
 ./scripts/reset_knowledge_catalog.sh   # removes Context Set, Glossary, Custom Aspects/Entries/Types
 ./scripts/cleanup.sh                   # removes GKE Autopilot, Spanner Enterprise, Artifact Registry, SA
 ```
+
+---
+
+⬅️ **Previous:** [Module 5: Grounded Agent & Before/After Benchmark](../05-grounded-agent-benchmark/README.md) · 🏠 [Workshop Home](../../README.md)

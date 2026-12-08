@@ -1,6 +1,6 @@
 # Module 2: Knowledge Catalog 101 — Exploring Auto-Harvested `@spanner` Metadata
 
-**Estimated Time:** 30 minutes *(Session 2 — Post-Sync)*
+**Estimated Time:** 30 minutes *(Post-Sync)*
 
 ## Objectives
 1. Understand what **auto-harvested system metadata** (`@spanner`) gives you automatically — and where its blind spots are.
@@ -68,4 +68,6 @@ Use this checklist to record exactly what passive `@spanner` auto-harvesting **d
 
 See [docs/terminology-guide.md](../../docs/terminology-guide.md) and [docs/spanner-kc-integration.md](../../docs/spanner-kc-integration.md) for deeper reference.
 
-➡️ **Next:** [Module 3: Building the Semantic & Custom Multi-Modal Layer](../03-aspects-glossary-links/README.md)
+---
+
+⬅️ **Previous:** [Module 1: Baseline Agent](../01-baseline-agent/README.md) · 🏠 [Workshop Home](../../README.md) · ➡️ **Next:** [Module 3: Building the Semantic & Custom Multi-Modal Layer](../03-aspects-glossary-links/README.md)

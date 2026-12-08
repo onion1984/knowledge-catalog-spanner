@@ -61,4 +61,4 @@ gcloud spanner databases ddl update "${SPANNER_DATABASE}" \
   --quiet
 
 echo "==> Spanner provisioning complete! Timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-echo "    Note: Cloud Spanner syncs metadata to Knowledge Catalog (@spanner) automatically (~6h cadence)."
+echo "    Note: Cloud Spanner syncs metadata to Knowledge Catalog (@spanner) automatically (typically 1-5 min for new tables; up to ~6h documented max)."

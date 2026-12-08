@@ -14,9 +14,9 @@ When `dataplex.googleapis.com` is enabled in your project, Cloud Spanner automat
 | **Semi-Structured `JSON` Internal Paths** | **No** (shows only type `JSON`) | Documented via `iot-json-schema` Custom Aspect (`$.spindle_metrics.vibration_peak_rms_mm_s`, thresholds). |
 | **Business KPIs & Lookalike Table Traps** | **No** | Documented via Business Glossary (`First-Pass Yield` / `FPY`), `data-stewardship` Aspect (`STAGING_DO_NOT_USE`), and Knowledge Studio Concept Docs. |
 
-## 2. Sync Cadence (~6 Hours)
-- Spanner syncs technical metadata to `@spanner` on a periodic schedule—**typically every ~6 hours**.
-- There is currently **no ad-hoc or manual trigger** to force an immediate Spanner → Knowledge Catalog sync.
+## 2. Sync Cadence (Typically 1–5 Minutes; Up to ~6 Hours Max)
+- Newly created Cloud Spanner databases and tables typically appear automatically in `@spanner` within **1–5 minutes** (Property Graph entries such as `SupplyChainGraph` may take a few extra minutes after DDL completion).
+- Google Cloud documents a periodic background sync cadence of **up to ~6 hours** with **no ad-hoc manual sync trigger**, so if your entries are not immediately visible, wait a few minutes and re-check.
 - Verify sync readiness anytime with:
   ```bash
   ./catalog/00_verify_spanner_sync.sh
@@ -34,5 +34,9 @@ Standard Knowledge Catalog roles (`roles/dataplex.catalogAdmin`, `roles/dataplex
 ## 5. Preserving Custom Aspects During Spanner Instance Configuration Moves
 Moving a Spanner instance to a different instance configuration deletes the source `@spanner` entries and attached aspects in Knowledge Catalog. In production:
 1. **Export** custom aspects (`gcloud dataplex entries lookup --view=all` or metadata export job).
-2. **Move** the Spanner instance and wait ~6 hours for destination `@spanner` sync.
+2. **Move** the Spanner instance and wait for destination `@spanner` sync to finish (typically a few minutes; up to ~6 hours documented max).
 3. **Import** saved aspects back onto the destination `@spanner` entries (`gcloud dataplex entries update-aspects`).
+
+---
+
+🏠 [Back to Workshop Home](../README.md)
