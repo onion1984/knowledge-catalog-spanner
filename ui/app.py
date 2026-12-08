@@ -6,11 +6,12 @@ import asyncio
 import json
 import os
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -40,6 +41,78 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 class RunRequest(BaseModel):
     prompt: str
     mode: Literal["baseline", "grounded", "both"] = "both"
+
+
+# In-memory store for resilient background runs (immune to 60s HTTP proxy / NAT stream resets)
+_RUNS: dict[str, dict[str, Any]] = {}
+_MAX_RUNS = 50
+_RUN_TTL_SECONDS = 1800.0
+
+
+def _prune_old_runs() -> None:
+    now = time.perf_counter()
+    expired = [rid for rid, r in _RUNS.items() if r.get("done") and (now - r["started_at"]) > _RUN_TTL_SECONDS]
+    for rid in expired:
+        _RUNS.pop(rid, None)
+    if len(_RUNS) > _MAX_RUNS:
+        oldest = sorted(_RUNS.items(), key=lambda kv: kv[1]["started_at"])[: len(_RUNS) - _MAX_RUNS]
+        for rid, _ in oldest:
+            _RUNS.pop(rid, None)
+
+
+@app.post("/api/runs")
+async def start_run(req: RunRequest) -> dict[str, Any]:
+    """Start Baseline/Grounded agents in a background task and return a run_id immediately (<20ms)."""
+    _prune_old_runs()
+    run_id = uuid.uuid4().hex[:12]
+    run_state: dict[str, Any] = {
+        "run_id": run_id,
+        "mode": req.mode,
+        "started_at": time.perf_counter(),
+        "events": [],
+        "done": False,
+    }
+    _RUNS[run_id] = run_state
+
+    async def _run_agent(name: str, builder) -> None:
+        try:
+            async for ev in stream_agent_run(name, builder, req.prompt):
+                run_state["events"].append(ev)
+        except Exception as exc:
+            run_state["events"].append({"type": "error", "agent": name, "error": str(exc)})
+
+    async def _orchestrate() -> None:
+        tasks: list[asyncio.Task] = []
+        if req.mode in ("baseline", "both"):
+            tasks.append(asyncio.create_task(_run_agent("baseline", create_baseline_agent)))
+        if req.mode in ("grounded", "both"):
+            tasks.append(asyncio.create_task(_run_agent("grounded", create_grounded_agent)))
+        try:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        finally:
+            run_state["events"].append({"type": "all_done"})
+            run_state["done"] = True
+
+    asyncio.create_task(_orchestrate())
+    return {"run_id": run_id, "mode": req.mode}
+
+
+@app.get("/api/runs/{run_id}")
+async def poll_run(run_id: str, after: int = 0) -> dict[str, Any]:
+    """Return incremental events since `after` immediately (<10ms) so proxies never time out."""
+    run_state = _RUNS.get(run_id)
+    if not run_state:
+        raise HTTPException(status_code=404, detail="Run not found or expired")
+    events = run_state["events"]
+    start_idx = max(0, min(after, len(events)))
+    new_events = events[start_idx:]
+    return {
+        "run_id": run_id,
+        "events": new_events,
+        "next_index": len(events),
+        "done": run_state["done"],
+        "elapsed_ms": int((time.perf_counter() - run_state["started_at"]) * 1000),
+    }
 
 
 def _load_questions() -> list[dict[str, Any]]:

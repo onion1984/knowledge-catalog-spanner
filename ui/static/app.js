@@ -297,9 +297,40 @@ function renderDeltaBar() {
     `${(b.latency_ms / 1000).toFixed(1)}s → ${(g.latency_ms / 1000).toFixed(1)}s`;
 }
 
+function handleStreamEvent(payload) {
+  const ag = payload.agent;
+  if (payload.type === "turn_start") {
+    ensureTurnGroup(ag, payload.turn, payload);
+  } else if (payload.type === "tool_call") {
+    addToolCallCard(ag, payload);
+  } else if (payload.type === "tool_result") {
+    attachToolResult(ag, payload);
+  } else if (payload.type === "metrics_update") {
+    updateMetrics(ag, payload);
+  } else if (payload.type === "error") {
+    setStatus(ag, "Error", "error");
+    document.getElementById(`answer-${ag}`).textContent = `Error: ${payload.error}`;
+  } else if (payload.type === "complete") {
+    const m = payload.metrics;
+    state[ag] = m;
+    updateMetrics(ag, m);
+    renderPlan(ag, m.spanner_plan);
+    if (m.error) {
+      setStatus(ag, "Error", "error");
+      document.getElementById(`answer-${ag}`).textContent = `Error: ${m.error}`;
+    } else {
+      setStatus(ag, "Complete", "done");
+      document.getElementById(`answer-${ag}`).textContent =
+        m.final_answer || "(No text response returned)";
+    }
+    renderDeltaBar();
+  }
+}
+
 async function runPrompt(promptText) {
   if (state.running || !promptText.trim()) return;
   const mode = document.querySelector('input[name="run-mode"]:checked').value;
+  applyRunModeLayout(mode);
   state.running = true;
   document.getElementById("run-btn").disabled = true;
   document.getElementById("delta-bar").hidden = true;
@@ -308,75 +339,67 @@ async function runPrompt(promptText) {
   if (mode === "both" || mode === "grounded") resetAgentPane("grounded");
 
   try {
-    const resp = await fetch("/api/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: promptText, mode }),
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    // 1. Start background job (fast <50ms POST — never blocked by 60s HTTP proxy timeouts)
+    let startResp = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        startResp = await fetch("/api/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: promptText, mode }),
+        });
+        if (startResp.ok) break;
+        lastErr = new Error(`HTTP ${startResp.status}`);
+      } catch (e) {
+        lastErr = e;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    if (!startResp || !startResp.ok) {
+      throw lastErr || new Error("Failed to start agent run");
+    }
+    const { run_id: runId } = await startResp.json();
 
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-
+    // 2. Short-poll incremental telemetry every 1s with automatic transient-network retries
+    let cursor = 0;
+    let consecutiveErrors = 0;
     while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const parts = buffer.split("\n\n");
-      buffer = parts.pop() || "";
+      try {
+        const pollResp = await fetch(`/api/runs/${encodeURIComponent(runId)}?after=${cursor}`, {
+          cache: "no-store",
+        });
+        if (!pollResp.ok) {
+          throw new Error(`HTTP ${pollResp.status}`);
+        }
+        const batch = await pollResp.json();
+        consecutiveErrors = 0;
 
-        for (const chunk of parts) {
-          const dataLine = chunk
-            .split("\n")
-            .map((l) => l.trim())
-            .find((l) => l.startsWith("data:"));
-          if (!dataLine) continue;
-          const payload = JSON.parse(dataLine.slice(5).trim());
-          const ag = payload.agent;
+        for (const ev of batch.events || []) {
+          handleStreamEvent(ev);
+        }
+        cursor = batch.next_index ?? cursor;
 
-          if (payload.type === "heartbeat") {
-            const sec = Math.floor((payload.elapsed_ms || 0) / 1000);
-            if ((mode === "both" || mode === "baseline") && !state.baseline) {
-              setStatus("baseline", `Running… ${sec}s`, "running");
-            }
-            if ((mode === "both" || mode === "grounded") && !state.grounded) {
-              setStatus("grounded", `Running… ${sec}s`, "running");
-            }
-            continue;
-          }
+        const sec = Math.floor((batch.elapsed_ms || 0) / 1000);
+        if ((mode === "both" || mode === "baseline") && !state.baseline) {
+          setStatus("baseline", `Running… ${sec}s`, "running");
+        }
+        if ((mode === "both" || mode === "grounded") && !state.grounded) {
+          setStatus("grounded", `Running… ${sec}s`, "running");
+        }
 
-          if (payload.type === "turn_start") {
-          ensureTurnGroup(ag, payload.turn, payload);
-        } else if (payload.type === "tool_call") {
-          addToolCallCard(ag, payload);
-        } else if (payload.type === "tool_result") {
-          attachToolResult(ag, payload);
-        } else if (payload.type === "metrics_update") {
-          updateMetrics(ag, payload);
-        } else if (payload.type === "error") {
-          setStatus(ag, "Error", "error");
-          document.getElementById(`answer-${ag}`).textContent = `Error: ${payload.error}`;
-        } else if (payload.type === "complete") {
-          const m = payload.metrics;
-          state[ag] = m;
-          updateMetrics(ag, m);
-          renderPlan(ag, m.spanner_plan);
-          if (m.error) {
-            setStatus(ag, "Error", "error");
-            document.getElementById(`answer-${ag}`).textContent = `Error: ${m.error}`;
-          } else {
-            setStatus(ag, "Complete", "done");
-            document.getElementById(`answer-${ag}`).textContent =
-              m.final_answer || "(No text response returned)";
-          }
-          renderDeltaBar();
+        if (batch.done) break;
+      } catch (pollErr) {
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= 8) {
+          throw pollErr;
         }
       }
+      await new Promise((r) => setTimeout(r, 1000));
     }
   } catch (err) {
-    if (mode !== "grounded") setStatus("baseline", `Failed: ${err.message}`, "error");
-    if (mode !== "baseline") setStatus("grounded", `Failed: ${err.message}`, "error");
+    if (mode !== "grounded" && !state.baseline) setStatus("baseline", `Failed: ${err.message}`, "error");
+    if (mode !== "baseline" && !state.grounded) setStatus("grounded", `Failed: ${err.message}`, "error");
   } finally {
     state.running = false;
     document.getElementById("run-btn").disabled = false;
