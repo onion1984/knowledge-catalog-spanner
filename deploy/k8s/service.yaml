@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: apexforge-demo-ui
-  namespace: apexforge
+  namespace: ${K8S_NAMESPACE}
 spec:
   type: LoadBalancer
   selector:

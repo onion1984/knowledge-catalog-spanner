@@ -6,14 +6,16 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/env.sh"
 RENDERED_DIR="${REPO_ROOT}/deploy/k8s/rendered"
 mkdir -p "${RENDERED_DIR}"
 
+envsubst < "${REPO_ROOT}/deploy/k8s/namespace.yaml" > "${RENDERED_DIR}/namespace.yaml"
 envsubst < "${REPO_ROOT}/deploy/k8s/serviceaccount.yaml.tmpl" > "${RENDERED_DIR}/serviceaccount.yaml"
 envsubst < "${REPO_ROOT}/deploy/k8s/deployment.yaml.tmpl" > "${RENDERED_DIR}/deployment.yaml"
+envsubst < "${REPO_ROOT}/deploy/k8s/service.yaml" > "${RENDERED_DIR}/service.yaml"
 
 echo "==> Applying Kubernetes manifests to cluster ${GKE_CLUSTER_NAME}..."
-kubectl apply -f "${REPO_ROOT}/deploy/k8s/namespace.yaml"
+kubectl apply -f "${RENDERED_DIR}/namespace.yaml"
 kubectl apply -f "${RENDERED_DIR}/serviceaccount.yaml"
 kubectl apply -f "${RENDERED_DIR}/deployment.yaml"
-kubectl apply -f "${REPO_ROOT}/deploy/k8s/service.yaml"
+kubectl apply -f "${RENDERED_DIR}/service.yaml"
 
 echo "==> Waiting for deployment rollout..."
 kubectl rollout status deployment/apexforge-demo-ui -n "${K8S_NAMESPACE}" --timeout=300s

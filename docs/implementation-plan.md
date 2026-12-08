@@ -2,31 +2,31 @@
 
 > **Target Repository:** `https://github.com/onion1984/knowledge-catalog-spanner`
 > **Parent Blueprint:** [workshop-plan.md](./workshop-plan.md)
-> **Demo Deployment Project:** `driven-rig-474510-s8` (Project Number: `379924935547`, via local gitignored `.env`)
+> **Demo Deployment Project:** `<GCP_PROJECT_ID>` (Project Number: `<GCP_PROJECT_NUMBER>`, via local gitignored `.env`)
 > **Status:** Finalized After Design Review — **Awaiting Your Final Approval & IAM Authorization Before Implementation Starts.**
 
 ---
 
 ## 1. Deployment Target & Locked-In Implementation Specs
 
-Read-only inspection of `driven-rig-474510-s8` confirmed the existing networking topology and pre-enabled APIs. All repository scripts and Kubernetes manifests will be parameterized via `.env.example` / `env.sh` + `envsubst` (with `driven-rig-474510-s8` configured in a local gitignored `.env`) so the public GitHub repository remains cleanly reusable by any customer.
+Read-only inspection of `<GCP_PROJECT_ID>` confirmed the existing networking topology and pre-enabled APIs. All repository scripts and Kubernetes manifests will be parameterized via `.env.example` / `env.sh` + `envsubst` (with `<GCP_PROJECT_ID>` configured in a local gitignored `.env`) so the public GitHub repository remains cleanly reusable by any customer.
 
 | Parameter | Finalized Value (Demo `.env`) | Notes |
 | :--- | :--- | :--- |
-| **GCP Project ID / Number** | `driven-rig-474510-s8` / `379924935547` | Parameterized via `GCP_PROJECT_ID` in local `.env` |
+| **GCP Project ID / Number** | `<GCP_PROJECT_ID>` / `<GCP_PROJECT_NUMBER>` | Parameterized via `GCP_PROJECT_ID` in local `.env` |
 | **Primary Data & Compute Region** | `asia-southeast1` (Singapore) | Aligns Spanner, Vertex AI Embeddings, `@spanner`, Custom Entry Group, Knowledge Studio Context Set, GKE Autopilot, and Artifact Registry |
 | **Existing VPC & Subnet** | VPC `demo-vpc` (`REGIONAL`), Subnet `sg-gke-subnet` (`10.0.21.0/24`, `privateIpGoogleAccess: true`) | Adds explicit secondary IP ranges `gke-pods-range=10.40.0.0/17` and `gke-services-range=10.40.128.0/20` |
 | **GKE Autopilot Cluster** | **Public GKE Autopilot** (`apexforge-adk-cluster`, `asia-southeast1`, `regular` channel) | Placed in `demo-vpc` / `sg-gke-subnet`; zero bastion or private control-plane complexity |
-| **GKE Identity & IAM** | Dedicated GCP Service Account `adk-workshop-agent@driven-rig-474510-s8.iam.gserviceaccount.com` | Least-privilege IAM roles bound to K8s SA `apexforge/adk-workshop-sa` via GKE Workload Identity Federation (zero JSON keys) |
+| **GKE Identity & IAM** | Dedicated GCP Service Account `adk-workshop-agent@<GCP_PROJECT_ID>.iam.gserviceaccount.com` | Least-privilege IAM roles bound to K8s SA `apexforge/adk-workshop-sa` via GKE Workload Identity Federation (zero JSON keys) |
 | **Web UI & Exposure** | **Custom Side-by-Side Comparison UI** (FastAPI + single-page HTML/JS) on **open public HTTP** (`http://<EXTERNAL_IP>`, K8s `Service type: LoadBalancer`, port `80` → `8000`) | Zero HTTPS/TLS, zero passcode or rate limiting; runs Baseline & Grounded ADK agents in-process with Q1–Q6 quick-run buttons, live MCP traces, turns/tokens, and Spanner `PLAN` side-by-side |
 | **Spanner Instance & Database** | `apexforge-mfg-instance` (`regional-asia-southeast1`, `ENTERPRISE`, `100` PUs) / `apexforge_db` (`GOOGLE_SQL`) | Multi-modal: Relational/Interleaved, `SupplyChainGraph` (GQL), Search Indexes (FTS), Vector Index (ANN) + Remote ML Model, IoT `JSON` |
-| **Spanner Service Agent** | `service-379924935547@gcp-sa-spanner.iam.gserviceaccount.com` | Granted `roles/aiplatform.user` for query-time in-database `ML.PREDICT` |
+| **Spanner Service Agent** | `service-<GCP_PROJECT_NUMBER>@gcp-sa-spanner.iam.gserviceaccount.com` | Granted `roles/aiplatform.user` for query-time in-database `ML.PREDICT` |
 | **Agent LLM Model & Endpoint** | **`gemini-4-neon`** via Vertex AI **`global`** endpoint | `GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_CLOUD_LOCATION=global` |
 | **Embedding Model & Endpoint** | **`text-embedding-005`** via Vertex AI **`asia-southeast1`** endpoint | 768-dim `FLOAT32`; seeded in fast Python batches (`load_data.py`) + 1-row `ML.PREDICT` smoke test against Spanner `TextEmbeddingModel` |
 | **MCP Integration** | **Google Cloud Managed MCP Servers** (`https://spanner.googleapis.com/mcp`, `https://dataplex.googleapis.com/mcp`) | Connected via ADK `McpToolset(..., header_provider=get_adc_headers)` for automatic per-call OAuth2 token refresh |
 | **Catalog Authoring (`catalog/`)** | **Pure UI Templates Only** (copy-pasteable JSON/Markdown/SQL/GQL templates) | No automated Context Set push script; guides learners through Knowledge Catalog & Knowledge Studio UI directly |
-| **Artifact Registry Repo** | `asia-southeast1-docker.pkg.dev/driven-rig-474510-s8/apexforge-workshop` | Dedicated Docker repository in `asia-southeast1` |
-| **Pre-Enabled APIs** | `spanner`, `dataplex`, `aiplatform`, `container`, `artifactregistry`, `cloudbuild`, `compute`, `iam`, `iamcredentials` | **All verified already enabled** in `driven-rig-474510-s8` |
+| **Artifact Registry Repo** | `asia-southeast1-docker.pkg.dev/<GCP_PROJECT_ID>/apexforge-workshop` | Dedicated Docker repository in `asia-southeast1` |
+| **Pre-Enabled APIs** | `spanner`, `dataplex`, `aiplatform`, `container`, `artifactregistry`, `cloudbuild`, `compute`, `iam`, `iamcredentials` | **All verified already enabled** in `<GCP_PROJECT_ID>` |
 
 ---
 
@@ -37,7 +37,7 @@ flowchart TB
     USER["Workshop User / Browser\nhttp://&lt;EXTERNAL_LB_IP&gt; (Open HTTP :80)"]
     LB["External Network Load Balancer\n(K8s Service type: LoadBalancer :80 → :8000)"]
 
-    subgraph VPC["Existing VPC: demo-vpc (driven-rig-474510-s8 • asia-southeast1)"]
+    subgraph VPC["Existing VPC: demo-vpc (<GCP_PROJECT_ID> • asia-southeast1)"]
         subgraph SUBNET["Subnet: sg-gke-subnet (10.0.21.0/24 + Pod/Svc Secondary Ranges)"]
             subgraph GKE["Public GKE Autopilot Cluster: apexforge-adk-cluster"]
                 POD["Pod: apexforge-demo-ui (:8000)\nFastAPI + Side-by-Side Comparison UI\nK8s SA: apexforge/adk-workshop-sa\n(Workload Identity → adk-workshop-agent@...)"]
@@ -316,16 +316,16 @@ knowledge-catalog-spanner/
 
 Once you approve this plan and authorize the GCP resource & IAM operations below, I will execute **Session 1 end-to-end without pausing**:
 
-1. **Generate Full Local Repository:** Create `.env.example`, local gitignored `.env` (`driven-rig-474510-s8`), all Spanner DDL/loader files, pure-UI `catalog/` templates, ADK agents (`gemini-4-neon` + Managed MCP `header_provider`), Custom Side-by-Side Comparison FastAPI UI, GKE deployment scripts/manifests, `eval/` benchmark harness, `docs/` reference guides, `modules/00..06/` READMEs, and `scripts/cleanup.sh`.
+1. **Generate Full Local Repository:** Create `.env.example`, local gitignored `.env` (`<GCP_PROJECT_ID>`), all Spanner DDL/loader files, pure-UI `catalog/` templates, ADK agents (`gemini-4-neon` + Managed MCP `header_provider`), Custom Side-by-Side Comparison FastAPI UI, GKE deployment scripts/manifests, `eval/` benchmark harness, `docs/` reference guides, `modules/00..06/` READMEs, and `scripts/cleanup.sh`.
 2. **Provision & Seed Multi-Modal Spanner (Starts ~6h Sync Clock First!):**
    - Create `apexforge-mfg-instance` (`regional-asia-southeast1`, `ENTERPRISE`, `100` PUs) and `apexforge_db`.
-   - Grant `roles/aiplatform.user` to `service-379924935547@gcp-sa-spanner.iam.gserviceaccount.com`.
+   - Grant `roles/aiplatform.user` to `service-<GCP_PROJECT_NUMBER>@gcp-sa-spanner.iam.gserviceaccount.com`.
    - Apply `spanner/schema.sql` + `TextEmbeddingModel` (`text-embedding-005` @ `asia-southeast1`).
    - Run `spanner/load_data.py` (~6,000 batches, ~3,000 logs, ~1,000 embedded failure reports, ~2,000 graph nodes/edges) + `ML.PREDICT` smoke test.
 3. **Provision Public GKE Autopilot & Deploy Side-by-Side UI:**
    - Add `gke-pods-range=10.40.0.0/17` and `gke-services-range=10.40.128.0/20` to `demo-vpc / sg-gke-subnet`.
    - Create public GKE Autopilot cluster `apexforge-adk-cluster` (`asia-southeast1`).
-   - Create GCP Service Account `adk-workshop-agent@driven-rig-474510-s8.iam.gserviceaccount.com`, grant the 5 least-privilege IAM roles (`spanner.databaseReader`, `dataplex.catalogViewer`, `dataplex.contentUser`, `aiplatform.user`, `serviceusage.serviceUsageConsumer`), and bind `apexforge/adk-workshop-sa` via `roles/iam.workloadIdentityUser`.
+   - Create GCP Service Account `adk-workshop-agent@<GCP_PROJECT_ID>.iam.gserviceaccount.com`, grant the 5 least-privilege IAM roles (`spanner.databaseReader`, `dataplex.catalogViewer`, `dataplex.contentUser`, `aiplatform.user`, `serviceusage.serviceUsageConsumer`), and bind `apexforge/adk-workshop-sa` via `roles/iam.workloadIdentityUser`.
    - Create Artifact Registry repo `apexforge-workshop`, build & push container via Cloud Build, apply K8s manifests, and wait for the public HTTP LoadBalancer IP (`http://<EXTERNAL_IP>`).
 4. **Verify Baseline Agent & Live UI (Session 1 Verification):**
    - Smoke-test the public HTTP UI (`GET /healthz`, `GET /api/questions`, and live Baseline Agent query through `/api/run`).
@@ -334,5 +334,5 @@ Once you approve this plan and authorize the GCP resource & IAM operations below
 
 ### Explicit Authorization Requested Before Starting
 Please reply to approve this finalized implementation plan and authorize:
-1. Provisioning **Spanner Enterprise (100 PUs)**, **Public GKE Autopilot**, **Artifact Registry**, and **External HTTP Load Balancer** in `driven-rig-474510-s8` (`asia-southeast1`), plus adding secondary IP ranges to `sg-gke-subnet`.
+1. Provisioning **Spanner Enterprise (100 PUs)**, **Public GKE Autopilot**, **Artifact Registry**, and **External HTTP Load Balancer** in `<GCP_PROJECT_ID>` (`asia-southeast1`), plus adding secondary IP ranges to `sg-gke-subnet`.
 2. Applying the **IAM bindings** listed in Sections 3.1 and 6.2 (`roles/aiplatform.user` on Spanner service agent; creating `adk-workshop-agent` SA with the 5 least-privilege roles + Workload Identity binding).

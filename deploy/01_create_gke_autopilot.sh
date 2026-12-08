@@ -3,6 +3,16 @@
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/env.sh"
 
+echo "==> Ensuring required GKE, Artifact Registry, Cloud Build, and IAM APIs are enabled..."
+gcloud services enable \
+  container.googleapis.com \
+  artifactregistry.googleapis.com \
+  cloudbuild.googleapis.com \
+  compute.googleapis.com \
+  iam.googleapis.com \
+  iamcredentials.googleapis.com \
+  --project="${GCP_PROJECT_ID}" --quiet
+
 echo "==> Checking secondary IP ranges on subnet ${GKE_SUBNET} (${GCP_REGION})..."
 EXISTING_RANGES="$(gcloud compute networks subnets describe "${GKE_SUBNET}" \
   --project="${GCP_PROJECT_ID}" \

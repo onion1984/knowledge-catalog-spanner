@@ -14,6 +14,8 @@ else
     --display-name="ApexForge ADK Workshop Agent" \
     --description="Least-privilege SA for GKE-hosted ADK agents querying Spanner and Knowledge Catalog" \
     --quiet
+  echo "==> Waiting briefly for new service account to propagate..."
+  sleep 8
 fi
 
 ROLES=(

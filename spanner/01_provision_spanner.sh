@@ -4,6 +4,13 @@
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/env.sh"
 
+echo "==> Ensuring required APIs (Spanner, Vertex AI, Knowledge Catalog) are enabled..."
+gcloud services enable \
+  spanner.googleapis.com \
+  aiplatform.googleapis.com \
+  dataplex.googleapis.com \
+  --project="${GCP_PROJECT_ID}" --quiet
+
 if gcloud spanner instances describe "${SPANNER_INSTANCE}" \
   --project="${GCP_PROJECT_ID}" >/dev/null 2>&1; then
   echo "==> Spanner instance ${SPANNER_INSTANCE} already exists."
@@ -31,7 +38,10 @@ else
     --quiet
 fi
 
-echo "==> Granting roles/aiplatform.user to Spanner service agent (${SPANNER_SERVICE_AGENT})..."
+echo "==> Ensuring Spanner service agent exists and granting roles/aiplatform.user (${SPANNER_SERVICE_AGENT})..."
+gcloud beta services identity create \
+  --service=spanner.googleapis.com \
+  --project="${GCP_PROJECT_ID}" >/dev/null 2>&1 || true
 gcloud projects add-iam-policy-binding "${GCP_PROJECT_ID}" \
   --member="serviceAccount:${SPANNER_SERVICE_AGENT}" \
   --role="roles/aiplatform.user" \
