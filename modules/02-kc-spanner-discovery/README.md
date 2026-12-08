@@ -39,9 +39,7 @@ You should see entries for `apexforge-mfg-instance`, `apexforge_db`, all tables 
 
 ### Step 2: Browse `@spanner` in Google Cloud Console
 1. Open **Google Cloud Console → Knowledge Catalog → Discover → Search**.
-2. In the left **Filters** panel, select **Systems → Spanner**, and type **`apexforge`** in the search bar (not `apexforge_db`!).
-   > [!NOTE]
-   > **Why search `apexforge` instead of `apexforge_db`?** The Spanner Instance entry's name is `apexforge-mfg-instance`, which does **not** contain the string `apexforge_db`. Searching `apexforge_db` returns only the Database, Tables, Graph, Graph Nodes, and Graph Edges inside that database — searching **`apexforge`** (or `apexforge-mfg-instance`) returns the parent **Instance** entry as well!
+2. In the left **Filters** panel, select **Systems → Spanner**, and type **`apexforge`** in the search bar.
 3. Click through the harvested hierarchy:
    - **Instance Entry (`Instance`):** `apexforge-mfg-instance` (lives in System Entry Group `@spanner`, region `asia-southeast1`)
    - **Database Entry (`Database`):** `apexforge_db`
