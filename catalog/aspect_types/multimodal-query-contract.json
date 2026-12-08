@@ -1,0 +1,68 @@
+{
+  "name": "multimodal-query-contract",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "modality",
+      "type": "enum",
+      "index": 1,
+      "annotations": {
+        "displayName": "Spanner Modality",
+        "description": "Specialized multi-modal query capability supported by this table."
+      },
+      "constraints": { "required": true },
+      "enumValues": [
+        { "index": 1, "name": "FULL_TEXT_SEARCH" },
+        { "index": 2, "name": "VECTOR_ANN" },
+        { "index": 3, "name": "HYBRID_FTS_VECTOR" },
+        { "index": 4, "name": "INTERLEAVED_INDEX" }
+      ]
+    },
+    {
+      "name": "index_name",
+      "type": "string",
+      "index": 2,
+      "annotations": {
+        "displayName": "Spanner Index Name",
+        "description": "Exact Search Index, Vector Index, or Secondary Index name."
+      },
+      "constraints": { "required": true }
+    },
+    {
+      "name": "required_sql_filter",
+      "type": "string",
+      "index": 3,
+      "annotations": {
+        "displayName": "Mandatory SQL Predicate / Hint",
+        "description": "Mandatory filter (e.g., WHERE embedding IS NOT NULL) or FORCE_INDEX hint required by Spanner."
+      }
+    },
+    {
+      "name": "remote_model_name",
+      "type": "string",
+      "index": 4,
+      "annotations": {
+        "displayName": "In-DB Remote Model",
+        "description": "Spanner CREATE MODEL name (e.g., TextEmbeddingModel) and expected input columns."
+      }
+    },
+    {
+      "name": "distance_metric",
+      "type": "string",
+      "index": 5,
+      "annotations": {
+        "displayName": "Distance Metric & Function",
+        "description": "COSINE / APPROX_COSINE_DISTANCE / COSINE_DISTANCE or SEARCH() / SCORE()."
+      }
+    },
+    {
+      "name": "recommended_pattern",
+      "type": "string",
+      "index": 6,
+      "annotations": {
+        "displayName": "Recommended Query Pattern",
+        "description": "Guidance preventing slow fallbacks such as LIKE full scans or brute-force KNN."
+      }
+    }
+  ]
+}

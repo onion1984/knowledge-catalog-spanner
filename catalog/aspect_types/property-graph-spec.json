@@ -1,0 +1,54 @@
+{
+  "name": "property-graph-spec",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "graph_name",
+      "type": "string",
+      "index": 1,
+      "annotations": {
+        "displayName": "Spanner Property Graph Name",
+        "description": "Exact identifier used in `GRAPH <name> MATCH ...` statements."
+      },
+      "constraints": { "required": true }
+    },
+    {
+      "name": "node_labels",
+      "type": "string",
+      "index": 2,
+      "annotations": {
+        "displayName": "Node Labels & Primary Keys",
+        "description": "Comma-separated node labels and key properties."
+      },
+      "constraints": { "required": true }
+    },
+    {
+      "name": "edge_directions",
+      "type": "string",
+      "index": 3,
+      "annotations": {
+        "displayName": "Directed Edge Topology",
+        "description": "Exact edge directionality (e.g., Supplier -[:SUPPLIES]-> ComponentLot -[:USED_IN]-> SubAssembly -[:ASSEMBLED_INTO]-> FinishedUnit)."
+      },
+      "constraints": { "required": true }
+    },
+    {
+      "name": "recommended_hop_bounds",
+      "type": "string",
+      "index": 4,
+      "annotations": {
+        "displayName": "Recommended Hop Bounds",
+        "description": "Safe upper bound for quantified graph paths (e.g., 1 to 4 hops)."
+      }
+    },
+    {
+      "name": "gql_entry_pattern",
+      "type": "string",
+      "index": 5,
+      "annotations": {
+        "displayName": "Canonical GQL Pattern",
+        "description": "Starter GQL pattern for downstream recall vs. upstream root-cause tracing."
+      }
+    }
+  ]
+}

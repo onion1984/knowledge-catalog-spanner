@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ApexForge — Knowledge Catalog + Multi-Modal Spanner Agent Lab</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">AF</div>
+      <div>
+        <h1>ApexForge Multi-Modal Spanner × Knowledge Catalog</h1>
+        <p class="subtitle" id="env-subtitle">Loading live environment configuration…</p>
+      </div>
+    </div>
+    <div class="mode-controls" role="radiogroup" aria-label="Execution Mode">
+      <label class="mode-pill">
+        <input type="radio" name="run-mode" value="both" checked>
+        <span>Side-by-Side</span>
+      </label>
+      <label class="mode-pill">
+        <input type="radio" name="run-mode" value="baseline">
+        <span>Baseline Only</span>
+      </label>
+      <label class="mode-pill">
+        <input type="radio" name="run-mode" value="grounded">
+        <span>Grounded Only</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="prompt-panel" aria-label="Manufacturing Benchmark Prompts">
+      <div class="quick-bar-header">
+        <span class="section-label">Pre-loaded Multi-Modal Benchmark Questions (Q1–Q6)</span>
+        <span class="hint">Click any question to load it into the prompt box, then click Run Comparison</span>
+      </div>
+      <div class="question-pills" id="question-pills"></div>
+
+      <form id="prompt-form" class="prompt-form">
+        <label for="prompt-input" class="sr-only">Natural-language question for Spanner agents</label>
+        <textarea
+          id="prompt-input"
+          rows="2"
+          placeholder="Ask a manufacturing question across Relational, Graph (GQL), Full-Text Search, Vector (ML.PREDICT), or IoT JSON…"
+          required
+        ></textarea>
+        <button type="submit" id="run-btn" class="primary-btn">Run Comparison</button>
+      </form>
+    </section>
+
+    <section class="delta-bar" id="delta-bar" hidden>
+      <div class="delta-item">
+        <span class="delta-label">LLM Turns (B → G)</span>
+        <strong id="delta-turns">—</strong>
+      </div>
+      <div class="delta-item">
+        <span class="delta-label">SQL Error Retries</span>
+        <strong id="delta-retries">—</strong>
+      </div>
+      <div class="delta-item">
+        <span class="delta-label">Token Footprint</span>
+        <strong id="delta-tokens">—</strong>
+      </div>
+      <div class="delta-item">
+        <span class="delta-label">Latency Comparison</span>
+        <strong id="delta-latency">—</strong>
+      </div>
+    </section>
+
+    <section class="comparison-grid" aria-label="Side-by-Side Agent Comparison">
+      <!-- Left Pane: Baseline Agent -->
+      <article class="agent-card" id="card-baseline">
+        <div class="card-header baseline-header">
+          <div>
+            <h2>Baseline ADK Agent</h2>
+            <p class="card-sub">Spanner Managed MCP Only (Raw DDL / No Knowledge Catalog)</p>
+          </div>
+          <span class="status-badge" id="status-baseline">Idle</span>
+        </div>
+
+        <div class="metrics-strip" id="metrics-baseline">
+          <div class="metric" title="Total LLM reasoning rounds (tool-calling turns + final answer turn)"><span>Turns</span><strong data-m="turns">0</strong></div>
+          <div class="metric" title="Total paired MCP requests sent to Spanner / Knowledge Catalog"><span>Tool Calls</span><strong data-m="tool_calls">0</strong></div>
+          <div class="metric" title="Failed Spanner queries requiring retry"><span>Retries</span><strong data-m="retries">0</strong></div>
+          <div class="metric" title="Total input + output LLM tokens consumed"><span>Tokens</span><strong data-m="total_tokens">0</strong></div>
+          <div class="metric" title="End-to-end wall-clock response time"><span>Latency</span><strong data-m="latency">—</strong></div>
+        </div>
+
+        <div class="plan-badges" id="plan-baseline"></div>
+
+        <div class="answer-box" id="answer-baseline">
+          <p class="placeholder">Select a question above and click <strong>Run Comparison</strong>.</p>
+        </div>
+
+        <details class="trace-details" open>
+          <summary>Execution Timeline: <span id="timeline-summary-baseline">0 Turns • 0 Tool Calls</span></summary>
+          <div class="timeline-legend">
+            Each <strong>Turn</strong> is one LLM reasoning step. Inside each turn, every <strong>Tool Call</strong> pairs the request sent with the response returned.
+          </div>
+          <div class="turn-timeline" id="trace-baseline"></div>
+        </details>
+
+        <details class="trace-details" open>
+          <summary>How Spanner Executed the Query (Efficiency Check)</summary>
+          <div class="plan-panel">
+            <p class="plan-explainer">
+              <strong>What is this?</strong> Think of Spanner <code>PLAN</code> mode as a <em>GPS route preview</em> for your database query—without reading any rows, it reveals whether Spanner jumped straight to matching data via an <strong>Index / Graph / Vector expressway</strong> or scanned every row in a table.
+            </p>
+            <div class="plan-summary" id="plan-summary-baseline">No Spanner query executed yet.</div>
+            <details class="sub-details">
+              <summary>Show technical Spanner relational PLAN operators</summary>
+              <pre class="code-block" id="plan-ops-baseline">No query executed yet.</pre>
+            </details>
+          </div>
+        </details>
+      </article>
+
+      <!-- Right Pane: Knowledge-Catalog-Grounded Agent -->
+      <article class="agent-card" id="card-grounded">
+        <div class="card-header grounded-header">
+          <div>
+            <h2>Knowledge-Catalog-Grounded ADK Agent</h2>
+            <p class="card-sub">Knowledge Catalog Managed MCP + Spanner Managed MCP</p>
+          </div>
+          <span class="status-badge" id="status-grounded">Idle</span>
+        </div>
+
+        <div class="metrics-strip" id="metrics-grounded">
+          <div class="metric" title="Total LLM reasoning rounds (tool-calling turns + final answer turn)"><span>Turns</span><strong data-m="turns">0</strong></div>
+          <div class="metric" title="Total paired MCP requests sent to Knowledge Catalog & Spanner"><span>Tool Calls</span><strong data-m="tool_calls">0</strong></div>
+          <div class="metric" title="Failed Spanner queries requiring retry"><span>Retries</span><strong data-m="retries">0</strong></div>
+          <div class="metric" title="Total input + output LLM tokens consumed"><span>Tokens</span><strong data-m="total_tokens">0</strong></div>
+          <div class="metric" title="End-to-end wall-clock response time"><span>Latency</span><strong data-m="latency">—</strong></div>
+        </div>
+
+        <div class="plan-badges" id="plan-grounded"></div>
+
+        <div class="answer-box" id="answer-grounded">
+          <p class="placeholder">Select a question above and click <strong>Run Comparison</strong>.</p>
+        </div>
+
+        <details class="trace-details" open>
+          <summary>Execution Timeline: <span id="timeline-summary-grounded">0 Turns • 0 Tool Calls</span></summary>
+          <div class="timeline-legend">
+            Each <strong>Turn</strong> is one LLM reasoning step. Inside each turn, every <strong>Tool Call</strong> pairs the request sent with the response returned.
+          </div>
+          <div class="turn-timeline" id="trace-grounded"></div>
+        </details>
+
+        <details class="trace-details" open>
+          <summary>How Spanner Executed the Query (Efficiency Check)</summary>
+          <div class="plan-panel">
+            <p class="plan-explainer">
+              <strong>What is this?</strong> Think of Spanner <code>PLAN</code> mode as a <em>GPS route preview</em> for your database query—without reading any rows, it reveals whether Spanner jumped straight to matching data via an <strong>Index / Graph / Vector expressway</strong> or scanned every row in a table.
+            </p>
+            <div class="plan-summary" id="plan-summary-grounded">No Spanner query executed yet.</div>
+            <details class="sub-details">
+              <summary>Show technical Spanner relational PLAN operators</summary>
+              <pre class="code-block" id="plan-ops-grounded">No query executed yet.</pre>
+            </details>
+          </div>
+        </details>
+      </article>
+    </section>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "name": "data-stewardship",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "authoritative_status",
+      "type": "enum",
+      "index": 1,
+      "annotations": {
+        "displayName": "Authoritative Status",
+        "description": "Whether AI agents and analysts should treat this table as a trusted system of record."
+      },
+      "constraints": { "required": true },
+      "enumValues": [
+        { "index": 1, "name": "AUTHORITATIVE" },
+        { "index": 2, "name": "STAGING_DO_NOT_USE" },
+        { "index": 3, "name": "DEPRECATED" }
+      ]
+    },
+    {
+      "name": "domain_owner",
+      "type": "string",
+      "index": 2,
+      "annotations": {
+        "displayName": "Domain Owner",
+        "description": "Team or steward email owning this data asset."
+      },
+      "constraints": { "required": true }
+    },
+    {
+      "name": "business_domain",
+      "type": "string",
+      "index": 3,
+      "annotations": {
+        "displayName": "Business Domain",
+        "description": "Manufacturing sub-domain (e.g., Production Yield, Supply Chain, Quality Engineering)."
+      }
+    },
+    {
+      "name": "caveat_notes",
+      "type": "string",
+      "index": 4,
+      "annotations": {
+        "displayName": "Usage Caveats",
+        "description": "Explicit warnings or filters AI agents must apply before querying this asset."
+      }
+    }
+  ]
+}

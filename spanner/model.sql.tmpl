@@ -1,0 +1,16 @@
+-- In-database Vertex AI Remote Embedding Model (co-located in ${EMBEDDING_LOCATION})
+CREATE OR REPLACE MODEL TextEmbeddingModel
+INPUT(
+  content STRING(MAX),
+  task_type STRING(MAX)
+)
+OUTPUT(
+  embeddings STRUCT<
+    statistics STRUCT<truncated BOOL, token_count FLOAT64>,
+    values ARRAY<FLOAT64>
+  >
+)
+REMOTE OPTIONS (
+  endpoint = '//aiplatform.googleapis.com/projects/${GCP_PROJECT_ID}/locations/${EMBEDDING_LOCATION}/publishers/google/models/${EMBEDDING_MODEL}',
+  default_batch_size = 5
+);

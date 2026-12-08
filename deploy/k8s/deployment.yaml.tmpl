@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apexforge-demo-ui
+  namespace: ${K8S_NAMESPACE}
+  labels:
+    app: apexforge-demo-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apexforge-demo-ui
+  template:
+    metadata:
+      labels:
+        app: apexforge-demo-ui
+    spec:
+      serviceAccountName: ${K8S_SERVICE_ACCOUNT}
+      containers:
+        - name: web-ui
+          image: ${IMAGE_URI}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: GCP_PROJECT_ID
+              value: "${GCP_PROJECT_ID}"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: "${GCP_PROJECT_ID}"
+            - name: GOOGLE_CLOUD_LOCATION
+              value: "${GOOGLE_CLOUD_LOCATION}"
+            - name: GOOGLE_GENAI_USE_VERTEXAI
+              value: "${GOOGLE_GENAI_USE_VERTEXAI}"
+            - name: AGENT_MODEL
+              value: "${AGENT_MODEL}"
+            - name: SPANNER_INSTANCE
+              value: "${SPANNER_INSTANCE}"
+            - name: SPANNER_DATABASE
+              value: "${SPANNER_DATABASE}"
+            - name: KC_LOCATION
+              value: "${KC_LOCATION}"
+            - name: KC_CONTEXT_SET_ID
+              value: "${KC_CONTEXT_SET_ID}"
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+              ephemeral-storage: "1Gi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"
+              ephemeral-storage: "2Gi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 20

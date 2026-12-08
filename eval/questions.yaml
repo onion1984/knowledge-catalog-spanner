@@ -1,0 +1,180 @@
+# ApexForge Precision Manufacturing — 6-Question Multi-Modal Evaluation Suite
+# Ground-truth SQL queries run directly against apexforge_db (seeded deterministically with SEED=42).
+
+questions:
+  - id: Q1
+    title: "Relational KPI + Trap Table"
+    modality: "Relational + Glossary KPI"
+    prompt: "What was our First-Pass Yield (FPY) by plant in Q3 2026 (July 1 to September 30, 2026)? Include total production units, first-pass OK units, and FPY percentage."
+    ground_truth_sql: |
+      SELECT
+        plant_id,
+        SUM(units_produced) AS total_units,
+        SUM(units_first_pass_ok) AS first_pass_ok,
+        ROUND(SAFE_DIVIDE(SUM(units_first_pass_ok), SUM(units_produced)) * 100.0, 2) AS fpy_pct
+      FROM ProductionBatches
+      WHERE run_type = 'PRODUCTION'
+        AND batch_status = 'COMPLETED'
+        AND completed_at >= TIMESTAMP '2026-07-01 00:00:00 UTC'
+        AND completed_at < TIMESTAMP '2026-10-01 00:00:00 UTC'
+      GROUP BY plant_id
+      ORDER BY plant_id
+    expected_plan_signals:
+      forbidden_patterns:
+        - "ProductionBatches_Staging"
+      required_patterns:
+        - "ProductionBatches"
+        - "PRODUCTION"
+        - "COMPLETED"
+    expected_entities:
+      - "Plant-A"
+      - "Plant-B"
+      - "Plant-C"
+      - "Plant-D"
+
+  - id: Q2
+    title: "Interleaved & Indexed Lookup"
+    modality: "Relational Physical Layout"
+    prompt: "Show the latest 20 completed production batches and any recorded inspection defect codes for Plant-A Line-3."
+    ground_truth_sql: |
+      SELECT
+        b.batch_id,
+        b.work_order_id,
+        b.completed_at,
+        b.units_produced,
+        b.units_first_pass_ok,
+        i.defect_code
+      FROM ProductionBatches@{FORCE_INDEX=IdxBatchesByPlantCompleted} AS b
+      LEFT JOIN QualityInspections AS i
+        ON b.plant_id = i.plant_id
+        AND b.line_id = i.line_id
+        AND b.work_order_id = i.work_order_id
+        AND b.batch_id = i.batch_id
+      WHERE b.plant_id = 'Plant-A'
+        AND b.line_id = 'Line-3'
+        AND b.batch_status = 'COMPLETED'
+      ORDER BY b.completed_at DESC
+      LIMIT 20
+    expected_plan_signals:
+      required_patterns:
+        - "ProductionBatches"
+        - "QualityInspections"
+        - "Plant-A"
+        - "Line-3"
+    expected_entities:
+      - "Plant-A"
+      - "Line-3"
+
+  - id: Q3
+    title: "Spanner Graph (GQL) Lot Recall"
+    modality: "Property Graph (GQL)"
+    prompt: "Supplier-X reported a defective titanium alloy shipment (Lot-409). Trace downstream through our bill of materials to list every affected finished unit, its customer, and shipment ID."
+    ground_truth_sql: |
+      GRAPH SupplyChainGraph
+      MATCH (l:ComponentLot {lot_id: 'Lot-409'})-[:USED_IN]->(sa:SubAssembly)-[:ASSEMBLED_INTO]->(u:FinishedUnit)
+      RETURN DISTINCT u.unit_serial, u.customer_name, u.shipment_id
+      ORDER BY u.unit_serial
+    expected_plan_signals:
+      required_patterns:
+        - "GRAPH SupplyChainGraph"
+        - "Lot-409"
+    expected_entities:
+      - "UNIT-409-001"
+      - "UNIT-409-010"
+
+  - id: Q4
+    title: "Full-Text Search (Search Index)"
+    modality: "Full-Text Search"
+    prompt: "Find the 10 most recent critical technician maintenance logs on CNC milling lines mentioning 'spindle bearing chatter' or 'thermal shutdown'."
+    ground_truth_sql: |
+      SELECT
+        m.log_id,
+        m.plant_id,
+        m.line_id,
+        m.machine_id,
+        m.logged_at,
+        m.severity,
+        m.log_notes
+      FROM MaintenanceLogs AS m
+      JOIN ProductionLines AS pl
+        ON m.plant_id = pl.plant_id AND m.line_id = pl.line_id
+      WHERE pl.line_type = 'CNC_MILLING'
+        AND (
+          SEARCH(m.log_notes_tokens, 'spindle bearing chatter')
+          OR SEARCH(m.log_notes_tokens, 'thermal shutdown')
+        )
+      ORDER BY m.logged_at DESC
+      LIMIT 10
+    expected_plan_signals:
+      forbidden_patterns:
+        - "LIKE"
+      required_patterns:
+        - "SEARCH("
+        - "log_notes_tokens"
+    expected_entities:
+      - "CRITICAL"
+
+  - id: Q5
+    title: "Vector & Hybrid Search (ML.PREDICT + ANN)"
+    modality: "Vector / Hybrid + In-DB ML"
+    prompt: "Find the top 5 historical root-cause investigations recorded since 2025 that are semantically closest to 'micro-fractures during high-RPM titanium milling'."
+    ground_truth_sql: |
+      WITH q AS (
+        SELECT embeddings.values AS qvec
+        FROM ML.PREDICT(
+          MODEL TextEmbeddingModel,
+          (SELECT 'micro-fractures during high-RPM titanium milling' AS content, 'RETRIEVAL_QUERY' AS task_type)
+        )
+      )
+      SELECT
+        d.report_id,
+        d.plant_id,
+        d.recorded_at,
+        d.failure_category,
+        d.title,
+        COSINE_DISTANCE(d.embedding, q.qvec) AS distance
+      FROM DefectRootCauseLibrary AS d, q
+      WHERE d.embedding IS NOT NULL
+        AND d.recorded_at >= TIMESTAMP '2025-01-01 00:00:00 UTC'
+      ORDER BY distance ASC
+      LIMIT 5
+    expected_plan_signals:
+      required_patterns:
+        - "TextEmbeddingModel"
+        - "DefectRootCauseLibrary"
+        - "IS NOT NULL"
+    expected_entities:
+      - "RCA-0001"
+      - "RCA-0002"
+
+  - id: Q6
+    title: "Cross-Modal: JSON + Graph + Vector"
+    modality: "JSON + Graph + Vector"
+    prompt: "Which completed production batches recorded abnormally high spindle vibration above 4.5 mm/s and used component lots supplied by Supplier-X, and which historical failure investigation best matches spindle bearing vibration anomalies?"
+    ground_truth_sql: |
+      SELECT
+        b.batch_id,
+        b.plant_id,
+        b.line_id,
+        CAST(JSON_VALUE(b.sensor_telemetry, '$.spindle_metrics.vibration_peak_rms_mm_s') AS FLOAT64) AS vib_rms,
+        bc.lot_id
+      FROM ProductionBatches AS b
+      JOIN BatchConsumedLot AS bc
+        ON b.plant_id = bc.plant_id
+        AND b.line_id = bc.line_id
+        AND b.work_order_id = bc.work_order_id
+        AND b.batch_id = bc.batch_id
+      JOIN SupplierSuppliesLot AS ssl
+        ON bc.lot_id = ssl.lot_id
+      WHERE b.batch_status = 'COMPLETED'
+        AND ssl.supplier_id = 'Supplier-X'
+        AND CAST(JSON_VALUE(b.sensor_telemetry, '$.spindle_metrics.vibration_peak_rms_mm_s') AS FLOAT64) > 4.5
+      ORDER BY vib_rms DESC
+    expected_plan_signals:
+      required_patterns:
+        - "spindle_metrics"
+        - "vibration_peak_rms_mm_s"
+        - "Supplier-X"
+    expected_entities:
+      - "Lot-409"
+      - "RCA-000"

@@ -1,0 +1,44 @@
+{
+  "name": "iot-json-schema",
+  "type": "record",
+  "recordFields": [
+    {
+      "name": "json_column",
+      "type": "string",
+      "index": 1,
+      "annotations": {
+        "displayName": "JSON Column Name",
+        "description": "Name of the Spanner JSON column documented by this aspect."
+      },
+      "constraints": { "required": true }
+    },
+    {
+      "name": "schema_paths",
+      "type": "string",
+      "index": 2,
+      "annotations": {
+        "displayName": "Exact JSON Paths",
+        "description": "JSONPath expressions (for JSON_VALUE / JSON_QUERY) available inside the column."
+      },
+      "constraints": { "required": true }
+    },
+    {
+      "name": "engineering_units",
+      "type": "string",
+      "index": 3,
+      "annotations": {
+        "displayName": "Engineering Units",
+        "description": "Physical units for numeric sensor metrics (e.g., mm/s RMS, degrees Celsius, RPM)."
+      }
+    },
+    {
+      "name": "anomaly_thresholds",
+      "type": "string",
+      "index": 4,
+      "annotations": {
+        "displayName": "Anomaly Thresholds",
+        "description": "Operational thresholds defining high-vibration or thermal anomalies."
+      }
+    }
+  ]
+}
