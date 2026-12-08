@@ -202,10 +202,17 @@ class DataplexPopulator:
                 for k, v in aspects.items()
             }
         }
-        st, data = self.rest_patch(entry_name, body, params={"updateMask": "aspects"})
-        if st >= 400:
+        for attempt in range(5):
+            st, data = self.rest_patch(entry_name, body, params={"updateMask": "aspects"})
+            if st < 400:
+                print(f"  [OK] Attached {len(aspects)} aspect(s) -> @spanner/{entry_name.split('/')[-1]}")
+                return
+            msg = str(data.get("error", {}).get("message", data))
+            if st == 400 and "Unknown property" in msg and attempt < 4:
+                print(f"  [WAIT] Waiting for updated global Aspect Type schema to propagate ({attempt + 1}/4)...")
+                time.sleep(5)
+                continue
             raise RuntimeError(f"PATCH {entry_name} failed (HTTP {st}): {data}")
-        print(f"  [OK] Attached {len(aspects)} aspect(s) -> @spanner/{entry_name.split('/')[-1]}")
 
     # ------------------------------------------------------------------
     # MODULE 3: Custom Aspect Types, Aspects, Custom Entry, Glossary
@@ -216,6 +223,7 @@ class DataplexPopulator:
         for scope, at_id, display_name, desc, filename in ASPECT_TYPE_SPECS:
             at_loc = "global" if scope == "global" else self.location
             template = json.loads((at_dir / filename).read_text(encoding="utf-8"))
+            at_path = f"projects/{self.project_id}/locations/{at_loc}/aspectTypes/{at_id}"
             st, data = self.rest_post(
                 f"projects/{self.project_id}/locations/{at_loc}/aspectTypes",
                 {
@@ -229,7 +237,52 @@ class DataplexPopulator:
                 self.wait_rest_lro(data, f"aspectType/{at_id}")
                 print(f"  [OK] Created Aspect Type: {at_id} ({at_loc})")
             elif st == 409:
-                print(f"  [OK] Aspect Type already exists: {at_id} ({at_loc})")
+                # Check if an existing (e.g. manually created) Aspect Type is missing fields from our template
+                gst, existing = self.rest_get(at_path)
+                if gst == 200:
+                    cur_tpl = existing.get("metadataTemplate") or {}
+                    cur_fields = list(cur_tpl.get("recordFields") or [])
+                    cur_names = {f.get("name") for f in cur_fields}
+                    missing = [f for f in template.get("recordFields", []) if f.get("name") not in cur_names]
+                    if missing:
+                        next_idx = max((int(f.get("index", 0)) for f in cur_fields), default=0) + 1
+                        for mf in missing:
+                            field_copy = json.loads(json.dumps(mf))
+                            field_copy["index"] = next_idx
+                            # Adding new required fields to an existing Aspect Type is rejected by Dataplex;
+                            # keep newly merged fields optional for backward-compatible schema evolution.
+                            if "constraints" in field_copy:
+                                field_copy["constraints"]["required"] = False
+                            cur_fields.append(field_copy)
+                            next_idx += 1
+                        merged_tpl = {
+                            "name": cur_tpl.get("name") or template.get("name", at_id),
+                            "type": cur_tpl.get("type", "record"),
+                            "recordFields": cur_fields,
+                        }
+                        pst, pdata = self.rest_patch(
+                            at_path,
+                            {
+                                "displayName": existing.get("displayName") or display_name,
+                                "description": existing.get("description") or desc,
+                                "metadataTemplate": merged_tpl,
+                            },
+                            params={"updateMask": "metadataTemplate,displayName,description"},
+                        )
+                        if pst in (200, 201):
+                            self.wait_rest_lro(pdata, f"patch aspectType/{at_id}")
+                            added = ", ".join(m["name"] for m in missing)
+                            print(f"  [OK] Updated existing Aspect Type {at_id} ({at_loc}) with missing field(s): {added}")
+                        else:
+                            raise RuntimeError(
+                                f"Existing Aspect Type '{at_id}' ({at_loc}) is missing fields {[m['name'] for m in missing]} "
+                                f"and could not be auto-patched (HTTP {pst}): {pdata.get('error', {}).get('message', pdata)}\n"
+                                "Run `./scripts/reset_knowledge_catalog.sh` first to recreate it cleanly."
+                            )
+                    else:
+                        print(f"  [OK] Aspect Type already exists (schema complete): {at_id} ({at_loc})")
+                else:
+                    print(f"  [OK] Aspect Type already exists: {at_id} ({at_loc})")
             else:
                 raise RuntimeError(f"Failed creating Aspect Type {at_id} (HTTP {st}): {data}")
 
