@@ -9,8 +9,11 @@ Prove measurable gains in **Query Accuracy**, **Agent Efficiency (turns/tokens/r
 1. Open your public HTTP UI: **`http://<EXTERNAL_IP>`**.
 2. Switch the top-right toggle to **Side-by-Side**.
 3. Click through **Q1 → Q6** and watch the **Live MCP Tool Traces** run in parallel:
-   - **Left Pane (`baseline_spanner_agent`):** Multiple `spanner_get_database_ddl` / trial-and-error calls, staging-table traps, `LIKE` scans, or broken JSON/GQL syntax.
-   - **Right Pane (`grounded_kc_spanner_agent`):** `kc_list_entries` (`apexforge-mfg-context`) + `spanner_create_session` → `kc_lookup_context` → `spanner_execute_sql_readonly` (typically **4 turns, 0 retries, 1–2 SQL/GQL queries**) with optimal index badges (**Secondary Index**, **Spanner Graph (GQL)**, **Search Index (FTS)**, **Vector Similarity**, **In-DB ML.PREDICT**).
+   - **Left Pane (`baseline_spanner_agent`):** Non-deterministic exploratory probing (`spanner_get_database_ddl` + 4–25 trial-and-error SQL calls), staging-table probes, occasional retries, or `TableScan` fallbacks.
+   - **Right Pane (`grounded_kc_spanner_agent`):** Deterministic **4-turn, 4-tool-call pipeline** (`kc_list_entries` + `spanner_create_session` → `kc_lookup_context` → `spanner_execute_sql_readonly` → final answer, with **0 retries** and 1–2 optimal queries) with index badges (**Secondary Index**, **Spanner Graph (GQL)**, **Search Index (FTS)**, **Vector Similarity**, **In-DB ML.PREDICT**).
+
+> [!TIP]
+> **Key Production Takeaway — Determinism & Predictable Cost:** Try running the same question (e.g., **Q1** or **Q4**) twice. Notice how the un-grounded **Baseline Agent** varies significantly across runs in turn count, tool calls, tokens, and even execution plans (`TableScan` vs. `Secondary Index`), while the **Knowledge-Catalog-Grounded Agent** consistently executes the exact same **4-turn, 0-retry** path—giving production teams predictable p95 latency and bounded LLM token budgets.
 
 ## Step 2: Run the Automated Side-by-Side Scorecard Benchmark
 ```bash

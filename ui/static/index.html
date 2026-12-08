@@ -194,6 +194,10 @@
               <strong>4. Real-World Enterprise Reality:</strong>
               Production schemas rarely have clean textbook names (instead using legacy names like <code>mfg_b01</code>, <code>qty_ok_1</code>, <code>st_cd = '03'</code>, or dozens of near-identical staging/archive tables) and rely on <strong>company-specific KPI rules</strong> no LLM can guess from pretraining. Knowledge Catalog turns trial-and-error guesswork into governed, deterministic, low-cost execution.
             </li>
+            <li>
+              <strong>5. Determinism &amp; Predictable Production Cost/Latency:</strong>
+              Run the same question twice and watch the difference: the un-grounded <strong>Baseline Agent</strong> is non-deterministic—small sampling differences in early exploratory queries can swing a run from 5–6 turns to 15+ turns, 25+ tool calls, and <code>TableScan</code> fallbacks. By contrast, the <strong>Grounded Agent</strong> follows a deterministic <strong>4-turn, 4-tool-call pipeline</strong> (<code>kc_list_entries</code> + <code>spanner_create_session</code> → <code>kc_lookup_context</code> → 1 optimal Spanner query → final answer), delivering predictable p95 latency, bounded token spend, and consistent Spanner index plans in production.
+            </li>
           </ul>
         </div>
       </details>
