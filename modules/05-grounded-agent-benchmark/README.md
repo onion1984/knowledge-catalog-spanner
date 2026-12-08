@@ -2,6 +2,17 @@
 
 **Estimated Time:** 45 minutes *(Post-Curation Comparison)*
 
+## Quick Recap: What You Built in Modules 3 & 4
+
+Before benchmarking the grounded agent, here is the one-line rule of thumb summarizing how each Knowledge Catalog building block from Modules 3 and 4 fits together:
+
+| Concept | Exact Job | Plain-English Analogy | ApexForge Example |
+| :--- | :--- | :--- | :--- |
+| **Custom Aspect** | Add **typed metadata fields** to an **existing** Entry or Column | A typed sticky note stuck onto an existing catalog card | `data-stewardship` (`STAGING_DO_NOT_USE`), `iot-json-schema`, `multimodal-query-contract`, `property-graph-spec` on `@spanner` tables & `SupplyChainGraph` |
+| **Custom Entry** | Register a **non-auto-harvested asset** (inside or outside GCP) | Creating a brand-new catalog card from scratch | `text-embedding-model` (`TextEmbeddingModel`, Spanner Remote ML Model) |
+| **Entry Link** | Connect **any two Entries** semantically (`definition`, `synonym`, `related`, `reference`) | A labeled thread tying two cards together | `FPY ↔ First-Pass Yield`, `ProductionBatches.units_first_pass_ok → First-Pass Yield`, `text-embedding-model ↔ DefectRootCauseLibrary` |
+| **Context Set** | Package a **bounded, IAM-controlled dossier** of docs, golden queries, and links for an **AI agent** | A curated mission binder handed to one specific agent | `apexforge-mfg-context` (6 progressive-disclosure pages + golden SQL/GQL + `reference`/`related` links) |
+
 ## Objectives
 Prove measurable gains in **Query Accuracy**, **Agent Efficiency (turns/tokens/retries)**, and **Spanner Execution Efficiency (index usage)** across all 6 multi-modal manufacturing questions.
 
