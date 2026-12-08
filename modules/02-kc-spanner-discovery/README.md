@@ -38,17 +38,19 @@ source ./env.sh
 You should see entries for `apexforge-mfg-instance`, `apexforge_db`, all tables (`ProductionBatches`, `ProductionBatches_Staging`, `QualityInspections`, `MaintenanceLogs`, `DefectRootCauseLibrary`, etc.), and `SupplyChainGraph` (`cloud-spanner-graph`) in region `asia-southeast1`.
 
 ### Step 2: Browse `@spanner` in Google Cloud Console
-1. Open **Google Cloud Console → Knowledge Catalog → Search**.
-2. In the left filter panel, select **System → Cloud Spanner** and type `apexforge_db` in the search bar.
+1. Open **Google Cloud Console → Knowledge Catalog → Discover → Search**.
+2. In the left **Filters** panel, select **Systems → Spanner**, and type **`apexforge`** in the search bar (not `apexforge_db`!).
+   > [!NOTE]
+   > **Why search `apexforge` instead of `apexforge_db`?** The Spanner Instance entry's name is `apexforge-mfg-instance`, which does **not** contain the string `apexforge_db`. Searching `apexforge_db` returns only the Database, Tables, Graph, Graph Nodes, and Graph Edges inside that database — searching **`apexforge`** (or `apexforge-mfg-instance`) returns the parent **Instance** entry as well!
 3. Click through the harvested hierarchy:
-   - **Instance Entry:** `apexforge-mfg-instance` (notice its Entry Group is `@spanner`, Location is `asia-southeast1`).
-   - **Database Entry:** `apexforge_db`.
-   - **Table Entries:** Open **`ProductionBatches`**, then click the **Schema** tab and **Details → Aspects** tab.
+   - **Instance Entry (`Instance`):** `apexforge-mfg-instance` (lives in System Entry Group `@spanner`, region `asia-southeast1`)
+   - **Database Entry (`Database`):** `apexforge_db`
+   - **Table Entries (`Table`):** Open **`ProductionBatches`**, then click the **Schema** tab and **Details → Aspects** tab.
      - Notice what is already populated automatically: column names (`plant_id`, `line_id`, `units_produced`, `units_first_pass_ok`, `sensor_telemetry`), data types (`STRING`, `INT64`, `JSON`), and primary key metadata.
-   - **Trap Table Entry:** Open **`ProductionBatches_Staging`**.
+   - **Trap Table Entry (`Table`):** Open **`ProductionBatches_Staging`**.
      - Look closely: its columns look almost identical to `ProductionBatches`. Nothing in `@spanner` warns an analyst or AI agent that this table contains uncleaned duplicate rows!
-   - **Graph Entry:** Search for **`SupplyChainGraph`** (`cloud-spanner-graph`) and open its **Aspects** tab.
-     - Look at the auto-harvested **`graph-schema`** aspect: it lists the underlying node/edge *table pairs*, but it does **not** document the exact GQL edge labels (`SUPPLIES`, `USED_IN`, `ASSEMBLED_INTO`), recall traversal direction, or safe hop bounds.
+   - **Graph Entry (`Graph`, `Graph Node`, `Graph Edge`):** Open **`SupplyChainGraph`** (`Graph`) and inspect its **Aspects** tab.
+     - Look at the auto-harvested **`graph-schema`** aspect: it lists the underlying node/edge *table pairs*, and Knowledge Catalog also creates `Graph Node` / `Graph Edge` entries (e.g., `ComponentLots` under `Graph: SupplyChainGraph`), but it does **not** document the exact GQL edge labels (`SUPPLIES`, `USED_IN`, `ASSEMBLED_INTO`), recall traversal direction, or safe hop bounds.
 
 ---
 

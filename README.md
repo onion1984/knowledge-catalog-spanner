@@ -15,6 +15,51 @@ A single **Spanner Enterprise (100 PUs)** database (`apexforge_db`) combining al
 - **Vector & Hybrid Search + In-DB ML:** `DefectRootCauseLibrary` with 768-dim `text-embedding-005` embeddings, `CREATE VECTOR INDEX`, and in-database `TextEmbeddingModel` (`ML.PREDICT`).
 - **Semi-Structured `JSON`:** `ProductionBatches.sensor_telemetry` nested IoT telemetry payloads.
 
+## Database Schema & Multi-Modal Data Model
+
+The full DDL lives in [`spanner/schema.sql`](./spanner/schema.sql) and [`spanner/model.sql.tmpl`](./spanner/model.sql.tmpl) (GoogleSQL dialect on **Cloud Spanner Enterprise**). All five modalities coexist in a single database (`apexforge_db`):
+
+```mermaid
+flowchart TD
+    subgraph REL["1. Relational & Interleaved Hierarchy"]
+        Plants["Plants (PK: plant_id)"] --> Lines["ProductionLines (INTERLEAVE)"]
+        Lines --> WO["WorkOrders (INTERLEAVE)"]
+        WO --> Batches["ProductionBatches (INTERLEAVE) + IoT JSON"]
+        Batches --> QA["QualityInspections (INTERLEAVE)"]
+        Trap["ProductionBatches_Staging (Lookalike Trap)"]
+    end
+
+    subgraph GRAPH["2. Spanner Property Graph: SupplyChainGraph (GQL)"]
+        Sup["Suppliers (:Supplier)"] -->|":SUPPLIES"| Lot["ComponentLots (:ComponentLot)"]
+        Lot -->|":USED_IN"| Sub["SubAssemblies (:SubAssembly)"]
+        Sub -->|":ASSEMBLED_INTO"| Unit["FinishedUnits (:FinishedUnit)"]
+        Mach["Machines (:Machine)"] -->|":PRODUCED"| Batches
+        Batches -->|":CONSUMED"| Lot
+    end
+
+    subgraph FTS["3. Full-Text Search (TOKENLIST + SEARCH INDEX)"]
+        MLogs["MaintenanceLogs + MaintenanceLogsSearchIdx"]
+        QInc["QualityIncidentReports + QualityIncidentsSearchIdx"]
+    end
+
+    subgraph VEC["4. Vector / Hybrid Search + In-DB Remote ML"]
+        RCA["DefectRootCauseLibrary (768-dim Vector + FTS)"]
+        Model["TextEmbeddingModel (Vertex AI text-embedding-005)"]
+        Model -.->|"ML.PREDICT()"| RCA
+    end
+```
+
+### Modality-by-Modality Schema Reference
+
+| Modality | Tables / Objects | Primary Key & Indexes / Graph / ML Details | Purpose in Workshop |
+| :--- | :--- | :--- | :--- |
+| **1. Relational & Interleaved** | `Plants` → `ProductionLines` → `WorkOrders` → `ProductionBatches` → `QualityInspections` | 5-level `INTERLEAVE IN PARENT ... ON DELETE CASCADE` hierarchy; covering index `IdxBatchesByPlantCompleted(plant_id, line_id, completed_at DESC)` | Authoritative shop-floor ledger for First-Pass Yield (**Q1**: `run_type='PRODUCTION' AND batch_status='COMPLETED'`) and co-located latest-batch + inspection lookups (**Q2**). |
+| **Lookalike Trap** | `ProductionBatches_Staging` | `PK (batch_id)` with lookalike columns (`units_total`, `units_passed`) | Deliberate non-authoritative staging table with uncleaned/duplicate rows to test whether an agent obeys `data-stewardship` governance (**Q1**). |
+| **2. Semi-Structured IoT `JSON`** | `ProductionBatches.sensor_telemetry` | `JSON` column containing nested keys: `$.spindle_metrics.vibration_peak_rms_mm_s`, `$.spindle_metrics.rpm_avg`, `$.thermal_profile.bearing_temp_celsius`, `$.plc_diagnostics.active_fault_codes` | Hidden nested JSON keys invisible in raw DDL; queried via `CAST(JSON_VALUE(...) AS FLOAT64) > 4.5` (**Q6**). |
+| **3. Property Graph (GQL)** | `SupplyChainGraph` over **6 Node tables** (`Suppliers`, `ComponentLots`, `SubAssemblies`, `FinishedUnits`, `Machines`, `ProductionBatches`) and **5 Edge tables** (`SupplierSuppliesLot`, `LotUsedInSubAssembly`, `SubAssemblyInFinishedUnit`, `MachineProducedBatch`, `BatchConsumedLot`) | Directed edges: `(Supplier)-[:SUPPLIES]->(ComponentLot)-[:USED_IN]->(SubAssembly)-[:ASSEMBLED_INTO]->(FinishedUnit)` and `(Machine)-[:PRODUCED]->(ProductionBatch)-[:CONSUMED]->(ComponentLot)` | Multi-hop downstream recall blast-radius tracing for defective `Lot-409` (**Q3**) and Supplier-X batch lineage (**Q6**). |
+| **4. Full-Text Search** | `MaintenanceLogs`, `QualityIncidentReports` | Hidden generated `TOKENLIST` columns (`log_notes_tokens`, `summary_tokens`) backed by `MaintenanceLogsSearchIdx` (partitioned by `plant_id`) and `QualityIncidentsSearchIdx` | Indexed tokenized search using `SEARCH(log_notes_tokens, ...)` instead of slow full-scan `LIKE '%...'` (**Q4**). |
+| **5. Vector / Hybrid Search + In-DB ML** | `DefectRootCauseLibrary` + Remote ML Model `TextEmbeddingModel` | `embedding ARRAY<FLOAT64>(vector_length=>768)`, `DefectLibraryVectorIdx` (`COSINE`, `WHERE embedding IS NOT NULL`), `DefectLibrarySearchIdx`, and `CREATE MODEL TextEmbeddingModel` backed by Vertex AI `text-embedding-005` | Single-statement semantic search combining in-database `ML.PREDICT(MODEL TextEmbeddingModel, ...)` with `COSINE_DISTANCE` / `APPROX_COSINE_DISTANCE` (**Q5** & **Q6**). |
+
 ## Self-Paced 2-Session Roadmap
 
 > **Sync Timing Note:** Cloud Spanner automatically syncs technical metadata to Knowledge Catalog (`@spanner`) on a periodic **~6-hour cadence** (there is no manual ad-hoc sync trigger). Complete **Session 1 (Modules 0–1)** immediately, then resume **Session 2 (Modules 2–6)** after the sync checkpoint.
