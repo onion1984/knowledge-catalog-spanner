@@ -166,6 +166,38 @@
         </details>
       </article>
     </section>
+
+    <section class="remark-section">
+      <details class="remark-card">
+        <summary>
+          <span class="remark-title">Remark: Why can the Baseline Agent still return the right answer without a Business Glossary or Custom Aspects?</span>
+          <span class="remark-hint">Click to expand</span>
+        </summary>
+        <div class="remark-body">
+          <p class="remark-intro">
+            In Module 1 (for example on <strong>Q1: First-Pass Yield</strong>), you may notice the un-grounded <strong>Baseline Agent</strong> still lands on the right final numbers even without Knowledge Catalog's Business Glossary or Custom Aspects. Here is why — and what actually differentiates the two agents:
+          </p>
+          <ul class="remark-list">
+            <li>
+              <strong>1. Self-Documenting Demo Schema &amp; Enum Names:</strong>
+              This workshop's Spanner schema uses readable identifiers (<code>units_first_pass_ok</code>, <code>run_type = 'PRODUCTION'</code>, <code>batch_status = 'COMPLETED'</code>, and an obvious <code>_Staging</code> suffix on <code>ProductionBatches_Staging</code>). After calling <code>spanner_get_database_ddl</code>, a frontier model (<code>gemini-4-neon</code>) can often infer the right columns and filters from DDL alone.
+            </li>
+            <li>
+              <strong>2. Standard Textbook KPI Formula:</strong>
+              First-Pass Yield (<code>first_pass_ok / units_produced</code>, excluding rework, calibration, and cancelled runs) is standard manufacturing knowledge from pretraining—not a proprietary internal company formula.
+            </li>
+            <li>
+              <strong>3. Hidden Cost of Brute-Force Exploratory Probing:</strong>
+              Compare the <strong>Execution Timeline</strong> and <strong>Metrics</strong> above! Without Knowledge Catalog, the Baseline Agent cannot be sure of the rules upfront, so it burns extra turns, tokens, and latency probing tables (e.g., running <strong>7 exploratory SQL queries</strong> and even touching <code>ProductionBatches_Staging</code> on Q1, falling back to <code>TableScan</code> instead of native <code>SupplyChainGraph</code> GQL on Q3, or running <strong>25 SQL queries with 5 retries</strong> on Q4). By contrast, the <strong>Grounded Agent</strong> reads the curated Context Set and executes <strong>1 optimal query in 4 turns with 0 retries</strong>.
+            </li>
+            <li>
+              <strong>4. Real-World Enterprise Reality:</strong>
+              Production schemas rarely have clean textbook names (instead using legacy names like <code>mfg_b01</code>, <code>qty_ok_1</code>, <code>st_cd = '03'</code>, or dozens of near-identical staging/archive tables) and rely on <strong>company-specific KPI rules</strong> no LLM can guess from pretraining. Knowledge Catalog turns trial-and-error guesswork into governed, deterministic, low-cost execution.
+            </li>
+          </ul>
+        </div>
+      </details>
+    </section>
   </main>
 
   <script src="/static/app.js" defer></script>
