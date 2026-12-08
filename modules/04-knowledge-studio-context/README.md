@@ -2,6 +2,9 @@
 
 **Estimated Time:** 45–60 minutes *(Session 2 — Hands-On in Knowledge Studio UI)*
 
+> [!TIP]
+> **Fast-Forward Option:** If you want to recreate the Knowledge Studio Context Set, all 6 pages, golden queries, and Entry Links automatically instead of authoring them manually in the UI, run `./scripts/populate_knowledge_catalog.sh --module4-only` (or `./scripts/populate_knowledge_catalog.sh` for both Modules 3 & 4).
+
 ---
 
 ## 1. What Is a Context Set — and Why Create One After Module 3?

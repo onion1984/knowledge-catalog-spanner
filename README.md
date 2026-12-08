@@ -39,11 +39,18 @@ source ./env.sh
 .venv/bin/python spanner/load_data.py
 ```
 
-## Reset Knowledge Catalog (Re-Run Modules 3 & 4 Manually)
-To delete **only** user-authored Knowledge Catalog & Knowledge Studio resources (Custom Aspects, Custom Entries/Types/Groups, Business Glossary, Entry Links, Context Set) while keeping all auto-harvested `@spanner` metadata untouched:
+## Reset or Fast-Forward Populate Knowledge Catalog (Modules 3 & 4)
+To delete **only** user-authored Knowledge Catalog & Knowledge Studio resources while keeping all auto-harvested `@spanner` metadata untouched (so you can walk through Modules 3 & 4 manually):
 ```bash
 ./scripts/reset_knowledge_catalog.sh --dry-run   # preview only (read-only)
 ./scripts/reset_knowledge_catalog.sh             # interactive reset (type RESET to confirm)
+```
+
+To **fast-forward / quickly recreate** all Module 3 & 4 custom resources (4 Aspect Types, 5 `@spanner` aspect attachments, Custom Entry `text-embedding-model`, Business Glossary + 5 terms, Knowledge Studio Context Set `apexforge-mfg-context` + 6 pages + golden queries + Entry Links):
+```bash
+./scripts/populate_knowledge_catalog.sh                  # populate Modules 3 & 4 (idempotent)
+./scripts/populate_knowledge_catalog.sh --module3-only   # populate Module 3 only
+./scripts/populate_knowledge_catalog.sh --module4-only   # populate Module 4 only
 ```
 
 See [docs/workshop-plan.md](./docs/workshop-plan.md) and [docs/implementation-plan.md](./docs/implementation-plan.md) for the full architectural blueprints.

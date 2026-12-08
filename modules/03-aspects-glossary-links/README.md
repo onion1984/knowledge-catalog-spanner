@@ -3,12 +3,13 @@
 **Estimated Time:** 45–60 minutes *(Session 2 — Hands-On in Knowledge Catalog UI)*
 
 > [!TIP]
-> **Want to start from a clean slate (auto-harvested `@spanner` metadata only)?**
-> If custom resources already exist from a prior run, preview and delete **only** the custom Knowledge Catalog & Knowledge Studio resources — while leaving all auto-harvested `@spanner` tables and graphs untouched — using:
-> ```bash
-> ./scripts/reset_knowledge_catalog.sh --dry-run   # preview what will be removed
-> ./scripts/reset_knowledge_catalog.sh             # interactive reset (type RESET to confirm)
-> ```
+> **Reset or Fast-Forward Options:**
+> - **Clean slate (preserve `@spanner` auto-harvested metadata only):**
+>   ```bash
+>   ./scripts/reset_knowledge_catalog.sh --dry-run   # preview only
+>   ./scripts/reset_knowledge_catalog.sh             # interactive reset (type RESET to confirm)
+>   ```
+> - **Fast-forward (short on time or recreating after a reset):** Run `./scripts/populate_knowledge_catalog.sh --module3-only` (or without flags for Modules 3 + 4) to create all custom resources automatically via API.
 
 ---
 
