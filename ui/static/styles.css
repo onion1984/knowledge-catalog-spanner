@@ -191,6 +191,10 @@ body {
   gap: 1.1rem;
 }
 
+.comparison-grid.single-pane {
+  grid-template-columns: 1fr;
+}
+
 @media (max-width: 1020px) {
   .comparison-grid { grid-template-columns: 1fr; }
 }
@@ -202,6 +206,10 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.agent-card[hidden] {
+  display: none;
 }
 
 .card-header {

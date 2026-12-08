@@ -246,9 +246,40 @@ function renderPlan(agent, plan) {
   }
 }
 
+function applyRunModeLayout(mode) {
+  const grid = document.querySelector(".comparison-grid");
+  const baselineCard = document.getElementById("card-baseline");
+  const groundedCard = document.getElementById("card-grounded");
+  const deltaBar = document.getElementById("delta-bar");
+  const runBtn = document.getElementById("run-btn");
+
+  const showBaseline = mode === "both" || mode === "baseline";
+  const showGrounded = mode === "both" || mode === "grounded";
+
+  baselineCard.hidden = !showBaseline;
+  groundedCard.hidden = !showGrounded;
+  grid.classList.toggle("single-pane", mode !== "both");
+
+  if (mode !== "both") {
+    deltaBar.hidden = true;
+  } else {
+    renderDeltaBar();
+  }
+
+  if (runBtn) {
+    runBtn.textContent =
+      mode === "baseline"
+        ? "Run Baseline"
+        : mode === "grounded"
+        ? "Run Grounded"
+        : "Run Comparison";
+  }
+}
+
 function renderDeltaBar() {
   const bar = document.getElementById("delta-bar");
-  if (!state.baseline || !state.grounded) {
+  const mode = document.querySelector('input[name="run-mode"]:checked')?.value || "both";
+  if (mode !== "both" || !state.baseline || !state.grounded) {
     bar.hidden = true;
     return;
   }
@@ -381,6 +412,12 @@ async function init() {
     });
     pills.appendChild(btn);
   });
+
+  document.querySelectorAll('input[name="run-mode"]').forEach((radio) => {
+    radio.addEventListener("change", () => applyRunModeLayout(radio.value));
+  });
+  const initialMode = document.querySelector('input[name="run-mode"]:checked')?.value || "both";
+  applyRunModeLayout(initialMode);
 
   document.getElementById("prompt-form").addEventListener("submit", (e) => {
     e.preventDefault();
